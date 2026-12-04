@@ -18,8 +18,13 @@ export default async function ShiftPage() {
       .order("closed_at", { ascending: false })
       .limit(10),
     supabase.rpc("day_status"),
-    // Kitchen tickets still waiting or being cooked (shown as a warning on day end).
-    supabase.from("kitchen_tickets").select("id", { count: "exact", head: true }).in("status", ["new", "preparing"]),
+    // Kitchen tickets still waiting or being cooked (shown as a warning on day end). Same 24-hour window as the Kitchen screen,
+    // so the warning never counts a ticket that screen cannot show.
+    supabase
+      .from("kitchen_tickets")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["new", "preparing"])
+      .gte("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
   ]);
   const shiftsOn = !!(day as unknown as { shifts_enabled?: boolean } | null)?.shifts_enabled;
   // Shifts off: the automatic drawer is not shown as a shift; cash is counted when the day is closed.
