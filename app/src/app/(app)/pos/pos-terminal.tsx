@@ -1386,6 +1386,18 @@ export function PosTerminal({
                 This order has liquor and food. They go on separate bills: remove one kind, save, then bill the other.
               </p>
             )}
+            {lines.length > 0 && (
+              <input
+                id="order-note"
+                aria-label="Allergy / special instruction for the whole order"
+                value={orderNote}
+                onChange={(e) => setOrderNoteText(e.target.value.slice(0, 200))}
+                maxLength={200}
+                placeholder="⚠ Allergy / special instruction"
+                className="mb-2 w-full rounded-md border px-2 py-1.5 text-sm"
+                style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+              />
+            )}
             {inline && lines.length > 0 && (
               <div
                 className="mb-1 flex items-center gap-2 border-b pb-1 text-[11px] font-bold uppercase tracking-wide"
@@ -1513,20 +1525,6 @@ export function PosTerminal({
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 rounded-lg border p-2" style={{ borderColor: "var(--color-line)" }}>
-                <label className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: "var(--color-ink-3)" }} htmlFor="order-note">
-                  Allergy / special instruction
-                </label>
-                <input
-                  id="order-note"
-                  value={orderNote}
-                  onChange={(e) => setOrderNoteText(e.target.value.slice(0, 200))}
-                  maxLength={200}
-                  placeholder="e.g. Nut allergy – no peanut oil"
-                  className="mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
-                  style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
-                />
-              </div>
               {packRule && (
                 <label className="tap flex items-center gap-2 border-t text-sm" style={{ borderColor: "var(--color-line)" }}>
                   <span className="min-w-0 flex-1">
