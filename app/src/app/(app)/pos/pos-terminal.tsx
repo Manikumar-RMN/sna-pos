@@ -7,7 +7,7 @@ import { money, orderTypeLabel, roundCash, billRefLc } from "@/lib/format";
 import { parseDiscountInput } from "@/lib/discount";
 import { UpiQr } from "../upi-qr";
 import { ApprovalPrompt, cleanMessage, neededRight } from "../approval";
-import { addToBill, getOfflineSnapshot, placeOrder, quoteOrder, stockWarnings, type CartItem, type PlaceOrderInput, type Quote, type Senior } from "./actions";
+import { addToBill, getOfflineSnapshot, placeOrder, quoteOrder, setOrderNote, stockWarnings, type CartItem, type PlaceOrderInput, type Quote, type Senior } from "./actions";
 import { makeComplimentary } from "../bills/actions";
 import { NcChargeSelect } from "../bills/nc-charge-select";
 import { customerFavourites, findCustomer, type GuestFavourites, type RegularGuest } from "../bills/actions";
@@ -101,6 +101,8 @@ type CartLine = { key: string; item: MenuItem; qty: number; options: ChosenOptio
 
 /** One-tap kitchen notes; staff can also type their own. */
 const QUICK_NOTES = ["No onion", "No garlic", "Less spicy", "Extra spicy", "Less oil", "Parcel"];
+/** One-tap allergy words for the bill-level note that prints on the kitchen ticket. */
+const ALLERGY_CHIPS = ["Nut allergy", "Dairy allergy", "Gluten free", "Egg allergy", "Shellfish allergy", "Jain", "Birthday"];
 /** The optional guest boxes are smaller than the usual input so they do not push the bill down. */
 const GUEST_FIELD = { minHeight: 40, padding: "0 12px" } as const;
 /** where / token: only the single order screen uses them, to print the kitchen ticket without leaving the screen. */
@@ -340,6 +342,8 @@ export function PosTerminal({
   const [pending, startTransition] = useTransition();
   const [cart, setCart] = useState<Record<string, CartLine>>({});
   const [search, setSearch] = useState("");
+  /** The bill-level "Allergy / special instruction" note; printed on the kitchen ticket. */
+  const [orderNote, setOrderNoteText] = useState("");
   /** The quick "Code" box: the item code typed from memory (the same code the barcode scanner uses). */
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
@@ -1052,6 +1056,7 @@ export function PosTerminal({
     setPackingChoice(null);
     setScChoice(null);
     setSenior(null);
+    setOrderNoteText("");
     setError(null);
     setMaybeSaved(false);
   }
@@ -1297,6 +1302,15 @@ export function PosTerminal({
       savedRef.current = true;
       clearDeskCarry();
       setMaybeSaved(false);
+      // The allergy / special-instruction note is saved before the kitchen ticket is made, so the ticket carries it.
+      if (orderNote.trim()) {
+        try {
+          const nr = await setOrderNote(res.orderId, orderNote.trim());
+          if (!nr.ok) setError(`The order was saved, but the allergy note was not: ${cleanMessage(nr.error)}`);
+        } catch {
+          setError("The order was saved, but the allergy note could not be saved. Tell the kitchen directly.");
+        }
+      }
       setSaved(next);
       // Winsar NC KOT: the bill is marked no-charge the moment it is saved. If that is refused (no manager right),
       // the bill stays a normal one and the message says so, rather than leaving a free bill behind by accident.
@@ -1347,6 +1361,14 @@ export function PosTerminal({
       // Added. Locked until the bill opens; the id is kept so that a tap that slipped through adds nothing twice.
       savedRef.current = true;
       clearDeskCarry();
+      if (orderNote.trim()) {
+        try {
+          const nr = await setOrderNote(addTo.id, orderNote.trim(), true);
+          if (!nr.ok) setError(`The items were added, but the allergy note was not: ${cleanMessage(nr.error)}`);
+        } catch {
+          setError("The items were added, but the allergy note could not be saved. Tell the kitchen directly.");
+        }
+      }
       // The added items go to the kitchen: print their KOT here, then back to the bill.
       setSaved(`/pos/kot/${addTo.id}?then=bill`);
       if (onKotDone) onKotDone({ orderId: addTo.id, billNumber: addTo.billNumber, where: addTo.where ?? (addTo.table ? `Table ${addTo.table}` : ""), token: addTo.token ?? null, kind: "add" });
@@ -1493,6 +1515,33 @@ export function PosTerminal({
                   </li>
                 ))}
               </ul>
+              <div className="mt-2 rounded-lg border p-2" style={{ borderColor: "var(--color-line)" }}>
+                <label className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: "var(--color-ink-3)" }} htmlFor="order-note">
+                  Allergy / special instruction
+                </label>
+                <input
+                  id="order-note"
+                  value={orderNote}
+                  onChange={(e) => setOrderNoteText(e.target.value.slice(0, 200))}
+                  maxLength={200}
+                  placeholder="e.g. Nut allergy – no peanut oil"
+                  className="mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
+                  style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+                />
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {ALLERGY_CHIPS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => setOrderNoteText((cur) => (cur.includes(q) ? cur : cur.trim() ? `${cur.trim()}, ${q}` : q).slice(0, 200))}
+                      className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                      style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {packRule && (
                 <label className="tap flex items-center gap-2 border-t text-sm" style={{ borderColor: "var(--color-line)" }}>
                   <span className="min-w-0 flex-1">

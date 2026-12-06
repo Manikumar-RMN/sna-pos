@@ -22,6 +22,8 @@ export type Ticket = {
   station: string;
   printedAt: string | null;
   bill: string;
+  /** The bill's allergy / special-instruction note. */
+  note?: string | null;
   /** The longest prep time (minutes) among the ticket's items; null when none has one. */
   prepMin?: number | null;
   items: { name: string; local?: string | null; qty: number; note: string | null; cancelled: boolean; changeText?: string | null }[];
@@ -271,6 +273,7 @@ export function KitchenBoard({
             <div className="text-center text-[18px] font-bold">{t.status === "cancelled" ? "CANCELLED KOT" : t.changed ? "CHANGED KOT" : "KOT"} · {t.station}</div>
             {t.status === "cancelled" && t.cancelReason && <div className="text-center text-[13px] font-bold">Do not make. {t.cancelReason}</div>}
             {t.token != null && <div className="text-center text-[28px] font-bold leading-tight">Token {t.token}</div>}
+            {t.note && <div className="my-1 border-2 border-black p-1 text-center text-[15px] font-bold">!! {t.note} !!</div>}
             <div className="flex justify-between gap-2 text-[14px] font-bold">
               <span>{t.where}</span>
               <span className="shrink-0">{new Date(t.createdAt).toLocaleTimeString("en-IN", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}</span>
@@ -423,6 +426,11 @@ export function KitchenBoard({
                           {age} min · {new Date(t.createdAt).toLocaleTimeString("en-IN", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
+                      {t.note && (
+                        <div className="mb-2 rounded-md px-2 py-1 text-sm font-bold" role="note" style={{ background: "var(--color-bad-soft)", color: "var(--color-bad)" }}>
+                          ⚠ {t.note}
+                        </div>
+                      )}
                       <div className="mb-1 flex items-center justify-between text-[11px]" style={{ color: "var(--color-ink-3)" }}>
                         <span>
                           {t.number} · {t.station}

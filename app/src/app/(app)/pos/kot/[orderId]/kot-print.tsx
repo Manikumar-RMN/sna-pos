@@ -18,6 +18,8 @@ export type KotSlip = {
   /** The longest preparation time among the items, in minutes ("~12 min" on the slip); null/absent when none is set. */
   prepMin?: number | null;
   items: { name: string; local: string | null; qty: number; note: string | null; cancelled: boolean }[];
+  /** The bill's allergy / special-instruction note; printed in a box under the title. */
+  note?: string | null;
 };
 
 /** What is printed around the items: the bill, the table, the token and how this outlet lays out a ticket. */
@@ -28,6 +30,8 @@ export type KotPrintInfo = {
   timezone: string;
   printMm: number;
   largePrint: boolean;
+  /** The bill's allergy / special-instruction note (reprints). */
+  note?: string | null;
 };
 
 /** Opens the print window and waits until it is closed (Chrome blocks; Safari and others tell us with "afterprint"). */
@@ -88,6 +92,7 @@ export function KotTicketsPrint({ slips, info }: { slips: KotSlip[]; info: KotPr
             {t.duplicate && <div className="text-center text-[16px] font-bold">*** DUPLICATE ***</div>}
             <div className="text-center text-[18px] font-bold">KOT · {t.station}</div>
             {info.token != null && <div className="text-center text-[28px] font-bold leading-tight">Token {info.token}</div>}
+            {t.note && <div className="my-1 border-2 border-black p-1 text-center text-[15px] font-bold">!! {t.note} !!</div>}
             <div className="flex justify-between gap-2 text-[14px] font-bold">
               <span>{info.where}</span>
               <span className="shrink-0">{new Date(t.createdAt).toLocaleTimeString("en-IN", { timeZone: info.timezone, hour: "2-digit", minute: "2-digit" })}</span>

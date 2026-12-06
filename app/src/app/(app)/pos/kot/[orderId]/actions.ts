@@ -36,10 +36,14 @@ export async function loadKot(orderId: string): Promise<{ ok: true; slips: KotSl
     .select("kitchen_ticket_id, order_item_id, product_name, product_name_local, quantity, note, status")
     .in("kitchen_ticket_id", ids);
   const prep = await prepTimes(supabase, (items ?? []).map((i) => i.order_item_id));
+  // The bill's allergy / special-instruction note goes on every ticket of this bill. A failed read just means no note on the slip.
+  const { data: noteRow } = await supabase.from("orders").select("order_note").eq("id", orderId).maybeSingle();
+  const note = noteRow?.order_note ?? null;
   return {
     ok: true,
     slips: round.map((t) => ({
       id: t.id,
+      note,
       number: t.ticket_number,
       station: t.station ?? "Kitchen",
       createdAt: t.created_at,
@@ -96,7 +100,7 @@ export async function loadKotPrintInfo(orderId: string): Promise<{ ok: true; inf
   const user = await requireUser();
   const supabase = await createClient();
   const [{ data: order, error }, { data: settings }] = await Promise.all([
-    supabase.from("orders").select("id, bill_number, order_type, dining_table_id, token_no, guest_name").eq("id", orderId).maybeSingle(),
+    supabase.from("orders").select("id, bill_number, order_type, dining_table_id, token_no, guest_name, order_note").eq("id", orderId).maybeSingle(),
     supabase.from("branch_settings").select("bill_format").eq("branch_id", user.branch_id).maybeSingle(),
   ]);
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -110,6 +114,6 @@ export async function loadKotPrintInfo(orderId: string): Promise<{ ok: true; inf
   const format = billFormat(settings?.bill_format);
   return {
     ok: true,
-    info: { billNumber: order.bill_number, where, token: order.token_no ?? null, timezone: user.timezone, printMm: paperWidth(format).printMm, largePrint: format.kot_text === "large" },
+    info: { billNumber: order.bill_number, where, token: order.token_no ?? null, timezone: user.timezone, printMm: paperWidth(format).printMm, largePrint: format.kot_text === "large", note: order.order_note ?? null },
   };
 }

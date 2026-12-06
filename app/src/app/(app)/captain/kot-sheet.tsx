@@ -100,6 +100,7 @@ export function KotSheet({ orderId, billNumber, onClose, onChanged }: { orderId:
         createdAt: k.createdAt,
         printed: true,
         duplicate: true,
+        note: pi.info.note ?? null,
         items: k.items.map((i) => ({ name: i.name, local: null, qty: i.qty, note: i.note, cancelled: i.cancelled })),
       };
       await printer.print([slip], pi.info);

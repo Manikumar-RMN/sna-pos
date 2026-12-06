@@ -284,6 +284,8 @@ export type KotTicket = {
   prepMin?: number | null;
   /** A reprint: "*** DUPLICATE ***" is printed above the title. */
   duplicate?: boolean;
+  /** The bill's allergy / special-instruction note. */
+  note?: string | null;
   items: { name: string; qty: number; note: string | null; cancelled: boolean }[];
 };
 
@@ -295,6 +297,7 @@ export function kotLines(tickets: KotTicket[], opts: { paper?: string; timezone:
     if (t.duplicate) L.push({ text: "*** DUPLICATE ***", align: "center", bold: true });
     L.push({ text: `KOT - ${t.station}`, align: "center", big: true });
     if (t.token != null) L.push({ text: `TOKEN ${t.token}`, align: "center", big: true });
+    if (t.note) L.push({ text: `!! ${plain(t.note)} !!`, align: "center", bold: true });
     const time = new Date(t.createdAt).toLocaleTimeString("en-IN", { timeZone: opts.timezone, hour: "2-digit", minute: "2-digit" });
     L.push({ text: lr(t.where, time, W), bold: true });
     L.push({ text: `${t.number} - Bill ${t.bill}${t.prepMin ? ` - ~${t.prepMin} min` : ""}` });

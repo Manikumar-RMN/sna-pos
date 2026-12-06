@@ -187,6 +187,19 @@ export async function addToBill(orderId: string, items: CartItem[], clientRef?: 
   return { ok: true };
 }
 
+/**
+ * The bill's one small "allergy / special instruction" note. It is shown on the kitchen ticket and the kitchen screen.
+ * `append` keeps what is already there and adds the new words (used when more items are added to a running bill).
+ */
+export async function setOrderNote(orderId: string, note: string, append = false): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, error: "Bill not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_order_note", { p_order_id: orderId, p_note: note.slice(0, 200), p_append: append });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  revalidatePath("/kitchen");
+  return { ok: true };
+}
+
 /** Menu, tax rules and a bill-number series so this device can keep billing without the internet. */
 export async function getOfflineSnapshot(deviceKey: string): Promise<{ ok: true; snapshot: unknown } | { ok: false; error: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(deviceKey)) return { ok: false, error: "Bad device key." };

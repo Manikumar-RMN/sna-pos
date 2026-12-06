@@ -3676,6 +3676,7 @@ export type Database = {
           exempt_sales: number
           grand_total: number
           guest_name: string | null
+          order_note: string | null
           guest_phone: string | null
           id: string
           is_liquor: boolean
@@ -3736,6 +3737,7 @@ export type Database = {
           exempt_sales?: number
           grand_total?: number
           guest_name?: string | null
+          order_note?: string | null
           guest_phone?: string | null
           id: string
           is_liquor?: boolean
@@ -3796,6 +3798,7 @@ export type Database = {
           exempt_sales?: number
           grand_total?: number
           guest_name?: string | null
+          order_note?: string | null
           guest_phone?: string | null
           id?: string
           is_liquor?: boolean
@@ -8986,6 +8989,10 @@ export type Database = {
         Returns: undefined
       }
       set_liquor_prefix: { Args: { p_prefix: string }; Returns: Json }
+      set_order_note: {
+        Args: { p_append?: boolean; p_note: string; p_order_id: string }
+        Returns: Json
+      }
       set_order_guest: {
         Args: {
           p_address?: string
