@@ -51,6 +51,8 @@ export type MenuItem = {
   byWeight?: boolean;
   /** Item code for the barcode scanner and weighing-scale labels. */
   barcode?: string;
+  /** Link of the dish picture, when one was added. */
+  image?: string;
   /** Counted in batches: how many are left today at this outlet. */
   left?: number;
   /** Bars: liquor goes only on separate liquor bills (its own numbers and VAT). */
@@ -1748,6 +1750,15 @@ export function PosTerminal({
                           : { borderColor: inCart ? "var(--color-brand)" : "var(--color-line)" }
                       }
                     >
+                      {item.image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.image}
+                          alt=""
+                          loading="lazy"
+                          className={`w-full rounded-md object-cover ${winStyle ? "h-14" : "h-20"}`}
+                        />
+                      )}
                       <span className="flex items-start gap-1.5 text-sm font-semibold leading-tight">
                         {item.is_veg != null && (
                           <span

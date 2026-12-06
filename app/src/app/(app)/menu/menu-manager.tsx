@@ -20,6 +20,7 @@ import {
   type MenuState,
 } from "./actions";
 import { ConfirmButton } from "../settings/confirm-button";
+import { createClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; display_order: number; parent_id?: string | null };
 type TreeCategory = Category & { depth: 0 | 1; label: string; childCount: number };
@@ -67,6 +68,8 @@ type Product = {
   discount_restricted?: boolean;
   /** Preparation time in minutes (1 to 240); drives the kitchen-waiting colour. Empty = not set. */
   prep_minutes?: number | null;
+  /** The dish picture (a link in the menu-images storage). */
+  image_url?: string | null;
 };
 type TaxGroup = { id: string; name: string; rate?: number | null };
 /** "VAT" becomes "VAT (22%)"; a name that already shows its percentage ("Food 5%") is left alone. */
@@ -99,6 +102,7 @@ function money(currency: string, amount: number) {
 
 export function MenuManager({
   canManage,
+  restaurantId,
   currency,
   categories,
   products,
@@ -109,6 +113,8 @@ export function MenuManager({
   showHsn = false,
 }: {
   canManage: boolean;
+  /** Folder of this restaurant in the menu-images storage. */
+  restaurantId: string;
   currency: string;
   categories: Category[];
   products: Product[];
@@ -255,6 +261,7 @@ export function MenuManager({
           optionGroups={optionGroups}
           selectedGroups={[]}
           showHsn={showHsn}
+          restaurantId={restaurantId}
           action={createProduct}
           onClose={() => setAddingIn(null)}
         />
@@ -271,6 +278,7 @@ export function MenuManager({
           optionGroups={optionGroups}
           selectedGroups={productGroups[editing.id] ?? []}
           showHsn={showHsn}
+          restaurantId={restaurantId}
           action={updateProduct}
           onClose={() => setEditing(null)}
         />
@@ -453,6 +461,10 @@ function ProductRow({
             }}
           />
         </span>
+      )}
+      {product.image_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={product.image_url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md object-cover" />
       )}
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">
@@ -714,6 +726,100 @@ function AddCategoryCard({ mains }: { mains: TreeCategory[] }) {
   );
 }
 
+/** Shrinks a chosen photo to at most 480 px on its long side and returns it as a JPEG. */
+async function shrinkPhoto(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/jpeg", 0.82),
+  );
+}
+
+/** The picture field of the item form: choose a photo, it is shrunk, saved in the restaurant's storage folder, and its link is saved with the item. */
+function DishPicture({ restaurantId, initialUrl }: { restaurantId: string; initialUrl: string | null }) {
+  const [url, setUrl] = useState<string | null>(initialUrl);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function choose(file: File | undefined) {
+    if (!file) return;
+    setErr(null);
+    if (!file.type.startsWith("image/")) {
+      setErr("Choose a photo (JPG, PNG or WebP).");
+      return;
+    }
+    setBusy(true);
+    try {
+      const blob = await shrinkPhoto(file);
+      const path = `${restaurantId}/${crypto.randomUUID()}.jpg`;
+      const supabase = createClient();
+      const { error } = await supabase.storage.from("menu-images").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+      if (error) throw error;
+      setUrl(supabase.storage.from("menu-images").getPublicUrl(path).data.publicUrl);
+    } catch {
+      setErr("The picture could not be saved. Try another photo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mb-4">
+      <label className="mb-1.5 block text-sm font-semibold">
+        Picture <span className="font-normal" style={{ color: "var(--color-ink-3)" }}>(optional — shown on the billing screen)</span>
+      </label>
+      <input type="hidden" name="image_present" value="1" />
+      <input type="hidden" name="image_url" value={url ?? ""} />
+      <div className="flex items-center gap-3">
+        <div
+          className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border text-[11px]"
+          style={{ borderColor: "var(--color-line)", color: "var(--color-ink-3)" }}
+        >
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            "No picture"
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <label className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style={{ borderColor: "var(--color-line)", cursor: busy ? "wait" : "pointer" }}>
+            {busy ? "Saving…" : url ? "Change picture" : "Add picture"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                void choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {url && (
+            <button type="button" className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style={{ borderColor: "var(--color-line)" }} onClick={() => setUrl(null)}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      {err && (
+        <p className="mt-1 text-xs" style={{ color: "var(--color-bad)" }}>
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ProductModal({
   title,
   categories,
@@ -723,6 +829,7 @@ function ProductModal({
   optionGroups,
   selectedGroups,
   showHsn,
+  restaurantId,
   action,
   onClose,
 }: {
@@ -734,6 +841,7 @@ function ProductModal({
   optionGroups: OptionGroupView[];
   selectedGroups: string[];
   showHsn: boolean;
+  restaurantId: string;
   action: (prev: MenuState, fd: FormData) => Promise<MenuState>;
   onClose: () => void;
 }) {
@@ -776,6 +884,8 @@ function ProductModal({
           Name in second language <span className="font-normal" style={{ color: "var(--color-ink-3)" }}>(optional — shown under the English name)</span>
         </label>
         <input name="name_local" defaultValue={product?.name_local ?? ""} className="field mb-4" maxLength={120} placeholder="மசாலா தோசை" />
+
+        <DishPicture restaurantId={restaurantId} initialUrl={product?.image_url ?? null} />
 
         <div className="mb-4 grid grid-cols-2 gap-3">
           <div>

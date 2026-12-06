@@ -155,6 +155,19 @@ function parsePrepMinutes(raw: string): { value: number | null; error: string | 
   return { value: n, error: null };
 }
 
+/**
+ * The dish picture: the form sends the link of a picture the browser already put in this restaurant's folder of the
+ * menu-images bucket. Empty removes the picture. Returns undefined when the form carried no picture field (leave it as is).
+ */
+function parseImageUrl(formData: FormData, restaurantId: string | null): { value: string | null | undefined; error: string | null } {
+  if (formData.get("image_present") !== "1") return { value: undefined, error: null };
+  const raw = String(formData.get("image_url") ?? "").trim();
+  if (!raw) return { value: null, error: null };
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object/public/menu-images/${restaurantId ?? ""}/`;
+  if (!restaurantId || !raw.startsWith(base) || raw.length > 400 || /\s/.test(raw)) return { value: undefined, error: "That picture is not valid. Choose it again." };
+  return { value: raw, error: null };
+}
+
 export async function createProduct(_prev: MenuState, formData: FormData): Promise<MenuState> {
   const { user, restaurantId, denied } = await requireMenuManager();
   if (denied) return { error: denied };
@@ -182,6 +195,8 @@ export async function createProduct(_prev: MenuState, formData: FormData): Promi
   if (prep.error) return { error: prep.error };
   const hsn = parseHsn(formData, user?.country_code);
   if (hsn.error) return { error: hsn.error };
+  const image = parseImageUrl(formData, restaurantId);
+  if (image.error) return { error: image.error };
 
   const supabase = await createClient();
   const { data: created, error } = await supabase
@@ -202,6 +217,7 @@ export async function createProduct(_prev: MenuState, formData: FormData): Promi
       discount_restricted: discountRestricted,
       prep_minutes: prep.value,
       barcode,
+      ...(image.value !== undefined ? { image_url: image.value } : {}),
       ...(hsn.value !== undefined ? { hsn_code: hsn.value } : {}),
     })
     .select("id")
@@ -267,11 +283,14 @@ export async function updateProduct(_prev: MenuState, formData: FormData): Promi
   if (formData.get("prep_present") === "1" && prep.error) return { error: prep.error };
   const hsn = parseHsn(formData, user?.country_code);
   if (hsn.error) return { error: hsn.error };
+  const image = parseImageUrl(formData, restaurantId);
+  if (image.error) return { error: image.error };
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("products")
     .update({
+      ...(image.value !== undefined ? { image_url: image.value } : {}),
       name,
       name_local: nameLocal,
       sold_by: soldBy,

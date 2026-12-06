@@ -24,9 +24,9 @@ export async function loadMenu(): Promise<MenuItem[]> {
     // and dishes marked "Do not allow discounts" (they take no share of a bill discount).
     supabase
       .from("products")
-      .select("id, sold_by, barcode, is_open_price, discount_restricted")
+      .select("id, sold_by, barcode, is_open_price, discount_restricted, image_url")
       .is("deleted_at", null)
-      .or("sold_by.eq.weight,barcode.not.is.null,is_open_price.eq.true,discount_restricted.eq.true"),
+      .or("sold_by.eq.weight,barcode.not.is.null,is_open_price.eq.true,discount_restricted.eq.true,image_url.not.is.null"),
     // Dishes counted in batches: how many are left today at this outlet.
     supabase.rpc("batch_stock"),
     // Bars: tax groups whose dishes go on separate liquor bills.
@@ -99,6 +99,8 @@ export async function loadMenu(): Promise<MenuItem[]> {
         barcode: codeOf.get(x.id as string)?.barcode ?? undefined,
         /** Open price: the price is typed at the till (needs the order.open_price right and the internet). */
         is_open_price: codeOf.get(x.id as string)?.is_open_price || undefined,
+        /** The dish picture (Menu → edit item). */
+        image: codeOf.get(x.id as string)?.image_url ?? undefined,
         /** Counted in batches: how many are left today. */
         left: (x.id as string) in left ? Number(left[x.id as string]) : undefined,
         /** Bars: liquor, billed only on separate liquor bills. */
