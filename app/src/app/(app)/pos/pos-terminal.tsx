@@ -1386,7 +1386,7 @@ export function PosTerminal({
                 This order has liquor and food. They go on separate bills: remove one kind, save, then bill the other.
               </p>
             )}
-            {lines.length > 0 && (
+            {!tableOrder && lines.length > 0 && (
               <input
                 id="order-note"
                 aria-label="Allergy / special instruction for the whole order"
@@ -2267,6 +2267,19 @@ export function PosTerminal({
                       );
                     })}
                   </div>
+                  <div className="mb-1 mt-2 text-[11px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
+                    Allergy (whole order)
+                  </div>
+                  <input
+                    id="order-note"
+                    aria-label="Allergy for the whole order"
+                    value={orderNote}
+                    onChange={(e) => setOrderNoteText(e.target.value.slice(0, 200))}
+                    maxLength={200}
+                    placeholder="e.g. Nut allergy"
+                    className="w-full rounded-md border px-2 py-1.5 text-sm"
+                    style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+                  />
                 </div>
               )}
               <dl className="space-y-1 text-sm" aria-live="polite">
