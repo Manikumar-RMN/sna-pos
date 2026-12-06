@@ -100,11 +100,16 @@ export function CustomersTable({
             Guests are added when their phone number is put on a bill. Visits and spend count paid bills only; voided bills and refunds are left out.
           </p>
         </div>
-        {canExport && (
-          <button className="btn border" style={{ borderColor: "var(--color-line)", minHeight: 40, padding: "0 14px" }} disabled={pending || total === 0} onClick={download}>
-            {pending ? "Preparing…" : "Export CSV"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/customers/occasions" className="btn border inline-flex items-center" style={{ borderColor: "var(--color-line)", minHeight: 40, padding: "0 14px" }}>
+            Birthdays &amp; anniversaries
+          </Link>
+          {canExport && (
+            <button className="btn border" style={{ borderColor: "var(--color-line)", minHeight: 40, padding: "0 14px" }} disabled={pending || total === 0} onClick={download}>
+              {pending ? "Preparing…" : "Export CSV"}
+            </button>
+          )}
+        </div>
       </div>
 
       <section className="card space-y-3 p-4">

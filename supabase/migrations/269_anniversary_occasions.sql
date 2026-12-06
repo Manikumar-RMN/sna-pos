@@ -7,8 +7,7 @@ begin
   if new.deleted_at is not null then new.anniversary_date := null; end if;
   return new;
 end $$;
-drop trigger if exists customers_clear_anniversary on public.customers;
-create trigger customers_clear_anniversary before update on public.customers
+create or replace trigger customers_clear_anniversary before update on public.customers
   for each row when (new.deleted_at is not null and new.anniversary_date is not null) execute function app.customers_clear_anniversary();
 
 create or replace function public.set_customer_anniversary(p_customer uuid, p_date date) returns void

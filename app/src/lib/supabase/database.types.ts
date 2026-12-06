@@ -1485,6 +1485,7 @@ export type Database = {
           created_at: string
           credit_limit: number | null
           date_of_birth: string | null
+          anniversary_date: string | null
           deleted_at: string | null
           email: string | null
           id: string
@@ -1502,6 +1503,7 @@ export type Database = {
           created_at?: string
           credit_limit?: number | null
           date_of_birth?: string | null
+          anniversary_date?: string | null
           deleted_at?: string | null
           email?: string | null
           id?: string
@@ -1519,6 +1521,7 @@ export type Database = {
           created_at?: string
           credit_limit?: number | null
           date_of_birth?: string | null
+          anniversary_date?: string | null
           deleted_at?: string | null
           email?: string | null
           id?: string
@@ -8989,6 +8992,18 @@ export type Database = {
         Returns: undefined
       }
       set_liquor_prefix: { Args: { p_prefix: string }; Returns: Json }
+      set_customer_anniversary: {
+        Args: { p_customer: string; p_date: string }
+        Returns: undefined
+      }
+      customer_anniversary: {
+        Args: { p_customer: string }
+        Returns: string
+      }
+      customer_occasions: {
+        Args: { p_days?: number }
+        Returns: Json
+      }
       set_order_note: {
         Args: { p_append?: boolean; p_note: string; p_order_id: string }
         Returns: Json

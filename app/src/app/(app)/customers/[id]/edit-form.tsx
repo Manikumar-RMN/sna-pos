@@ -6,7 +6,7 @@ import { ApprovalPrompt, cleanMessage, neededRight } from "../../approval";
 import { ConfirmButton } from "../../settings/confirm-button";
 import { forgetCustomer, updateCustomer } from "../actions";
 
-type Customer = { id: string; name: string; email: string; notes: string; birthday: string; consent: boolean; consentGivenAt: string | null };
+type Customer = { id: string; name: string; email: string; notes: string; birthday: string; anniversary: string; consent: boolean; consentGivenAt: string | null };
 
 /** Profile form. Phone is not editable (it is how the guest is found on a bill). Without customer.manage the form is read-only. */
 export function EditForm({ customer, canEdit, today, hasAccountBalance }: { customer: Customer; canEdit: boolean; today: string; hasAccountBalance: boolean }) {
@@ -15,18 +15,19 @@ export function EditForm({ customer, canEdit, today, hasAccountBalance }: { cust
   const [email, setEmail] = useState(customer.email);
   const [notes, setNotes] = useState(customer.notes);
   const [birthday, setBirthday] = useState(customer.birthday);
+  const [anniversary, setAnniversary] = useState(customer.anniversary);
   const [consent, setConsent] = useState(customer.consent);
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [approval, setApproval] = useState<{ permission: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const dirty = name !== customer.name || email !== customer.email || notes !== customer.notes || birthday !== customer.birthday || consent !== customer.consent;
+  const dirty = name !== customer.name || email !== customer.email || notes !== customer.notes || birthday !== customer.birthday || anniversary !== customer.anniversary || consent !== customer.consent;
 
   function save() {
     setMsg(null);
     start(async () => {
-      const r = await updateCustomer(customer.id, { name, email, notes, birthday, consent });
+      const r = await updateCustomer(customer.id, { name, email, notes, birthday, anniversary, consent });
       setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
       if (r.ok) router.refresh();
     });
@@ -72,6 +73,10 @@ export function EditForm({ customer, canEdit, today, hasAccountBalance }: { cust
         <label className="block text-sm">
           <span className="mb-1 block font-semibold">Birthday (optional)</span>
           <input className="field" type="date" value={birthday} max={today} disabled={!canEdit} onChange={(e) => setBirthday(e.target.value)} />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-semibold">Anniversary (optional)</span>
+          <input className="field" type="date" value={anniversary} max={today} disabled={!canEdit} onChange={(e) => setAnniversary(e.target.value)} />
         </label>
         <label className="block text-sm sm:col-span-2">
           <span className="mb-1 block font-semibold">Notes (optional)</span>

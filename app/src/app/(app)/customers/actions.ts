@@ -23,7 +23,7 @@ import {
 /** Saves the profile. The database checks the right (customer.manage) and writes the audit row with old and new values. */
 export async function updateCustomer(
   id: string,
-  input: { name: string; email: string; notes: string; birthday: string; consent: boolean },
+  input: { name: string; email: string; notes: string; birthday: string; anniversary?: string; consent: boolean },
 ): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
@@ -40,6 +40,13 @@ export async function updateCustomer(
     p_consent: v.consent,
   });
   if (error) return { ok: false, error: friendlyDbError(error) };
+  // The anniversary is kept by its own database function; a failure here is reported but the rest of the profile is already saved.
+  if (input.anniversary !== undefined) {
+    const a = input.anniversary.trim();
+    if (a && !/^\d{4}-\d{2}-\d{2}$/.test(a)) return { ok: false, error: "Guest saved, but the anniversary is not a real date." };
+    const an = await supabase.rpc("set_customer_anniversary", { p_customer: id, p_date: (a || null) as string });
+    if (an.error) return { ok: false, error: `Guest saved, but the anniversary was not: ${friendlyDbError(an.error)}` };
+  }
   revalidatePath(`/customers/${id}`);
   revalidatePath("/customers");
   return { ok: true, message: "Guest saved." };

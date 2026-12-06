@@ -29,6 +29,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   }
   const c = parseCustomerDetail(data);
   if (!c) notFound();
+  const { data: anniv } = await supabase.rpc("customer_anniversary", { p_customer: id });
 
   const today = todayIn(user.timezone);
   const m = (n: number) => money(n, user.currency_code);
@@ -68,7 +69,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
       {!erased && (
         <EditForm
-          customer={{ id: c.id, name: c.name, email: c.email ?? "", notes: c.notes ?? "", birthday: c.birthday ?? "", consent: c.marketingConsent, consentGivenAt: c.consentGivenAt }}
+          customer={{ id: c.id, name: c.name, email: c.email ?? "", notes: c.notes ?? "", birthday: c.birthday ?? "", anniversary: typeof anniv === "string" ? anniv : "", consent: c.marketingConsent, consentGivenAt: c.consentGivenAt }}
           canEdit={can(user, "customer.manage")}
           today={today}
           hasAccountBalance={c.accountBalance !== null && c.accountBalance !== 0}
