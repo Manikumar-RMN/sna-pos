@@ -101,8 +101,6 @@ type CartLine = { key: string; item: MenuItem; qty: number; options: ChosenOptio
 
 /** One-tap kitchen notes; staff can also type their own. */
 const QUICK_NOTES = ["No onion", "No garlic", "Less spicy", "Extra spicy", "Less oil", "Parcel"];
-/** One-tap allergy words for the bill-level note that prints on the kitchen ticket. */
-const ALLERGY_CHIPS = ["Nut allergy", "Dairy allergy", "Gluten free", "Egg allergy", "Shellfish allergy", "Jain", "Birthday"];
 /** The optional guest boxes are smaller than the usual input so they do not push the bill down. */
 const GUEST_FIELD = { minHeight: 40, padding: "0 12px" } as const;
 /** where / token: only the single order screen uses them, to print the kitchen ticket without leaving the screen. */
@@ -1528,19 +1526,6 @@ export function PosTerminal({
                   className="mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
                   style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
                 />
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {ALLERGY_CHIPS.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setOrderNoteText((cur) => (cur.includes(q) ? cur : cur.trim() ? `${cur.trim()}, ${q}` : q).slice(0, 200))}
-                      className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
-                      style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
               </div>
               {packRule && (
                 <label className="tap flex items-center gap-2 border-t text-sm" style={{ borderColor: "var(--color-line)" }}>
