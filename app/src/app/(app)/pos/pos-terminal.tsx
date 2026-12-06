@@ -2243,32 +2243,22 @@ export function PosTerminal({
                     Special instruction for <b>{(lines.find((l) => l.key === pickedLine) ?? lines[lines.length - 1]).item.name}</b>
                     {lines.length > 1 && !pickedLine ? " — tap a line above to choose another" : ""}
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {["Less spicy", "Extra spicy", "No onion", "No garlic", "Less oil", "Less sugar", "Pack separately", "Hurry"].map((sp) => {
-                      const last = lines.find((l) => l.key === pickedLine) ?? lines[lines.length - 1];
-                      const has = last.note.split(", ").includes(sp);
-                      return (
-                        <button
-                          key={sp}
-                          type="button"
-                          className="rounded-md border px-2 py-1 text-[11px] font-semibold"
-                          style={{
-                            borderColor: has ? "var(--color-brand)" : "var(--color-line)",
-                            background: has ? "var(--color-brand)" : "var(--color-surface)",
-                            color: has ? "#fff" : "var(--color-ink-2)",
-                          }}
-                          onClick={() => {
-                            const parts = last.note.split(", ").filter(Boolean);
-                            setNote(last.key, (has ? parts.filter((x) => x !== sp) : [...parts, sp]).join(", "));
-                          }}
-                        >
-                          {sp}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {(() => {
+                    const last = lines.find((l) => l.key === pickedLine) ?? lines[lines.length - 1];
+                    return (
+                      <input
+                        aria-label={`Special instruction for ${last.item.name}`}
+                        value={last.note}
+                        onChange={(e) => setNote(last.key, e.target.value.slice(0, 120))}
+                        maxLength={120}
+                        placeholder="e.g. Less spicy, no onion"
+                        className="w-full rounded-md border px-2 py-1.5 text-sm"
+                        style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+                      />
+                    );
+                  })()}
                   <div className="mb-1 mt-2 text-[11px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
-                    Allergy (whole order)
+                    Allergy
                   </div>
                   <input
                     id="order-note"
