@@ -1390,7 +1390,7 @@ export function PosTerminal({
   }
 
   const listBox = (
-          <div className={merged ? "border-t px-2 py-1" : "flex-1 overflow-y-auto px-4 py-2"} style={merged ? { borderColor: "var(--color-line)" } : undefined}>
+          <div className={merged ? "border-t px-2 py-1" : tableOrder ? "px-4 py-2" : "flex-1 overflow-y-auto px-4 py-2"} style={merged ? { borderColor: "var(--color-line)" } : undefined}>
             {merged && lines.length > 0 && (
               <div className="-mx-2 mb-1 px-2 py-1 text-center text-[11px] font-bold text-white" style={{ background: "#1D4F9F" }}>
                 New items · not sent yet
@@ -1875,8 +1875,8 @@ export function PosTerminal({
         </button>
       )}
 
-      <div id="cart" className={inline ? (tableOrder ? "min-h-0 scroll-mt-4 sm:order-first" : billOrder ? "min-h-0 scroll-mt-4 pb-20 sm:order-first xl:col-start-1 xl:row-start-2 xl:pb-0" : "scroll-mt-4 pb-20 sm:order-first sm:sticky sm:top-2 sm:self-start sm:pb-0") : "scroll-mt-4 pb-20 lg:sticky lg:top-4 lg:self-start lg:pb-0"}>
-        <div className={`${merged && addTo && !stockStrip && !error && !saved && !(offline) ? "hidden " : ""}card flex flex-col ${winStyle ? "h-full" : "max-h-[calc(100vh/var(--z)_-_2rem)]"}`}>
+      <div id="cart" className={inline ? (tableOrder ? "min-h-0 overflow-y-auto scroll-mt-4 sm:order-first" : billOrder ? "min-h-0 scroll-mt-4 pb-20 sm:order-first xl:col-start-1 xl:row-start-2 xl:pb-0" : "scroll-mt-4 pb-20 sm:order-first sm:sticky sm:top-2 sm:self-start sm:pb-0") : "scroll-mt-4 pb-20 lg:sticky lg:top-4 lg:self-start lg:pb-0"}>
+        <div className={`${merged && addTo && !stockStrip && !error && !saved && !(offline) ? "hidden " : ""}card flex flex-col ${tableOrder ? "h-auto" : winStyle ? "h-full" : "max-h-[calc(100vh/var(--z)_-_2rem)]"}`}>
           {!(winStyle && addTo) && (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3" style={{ borderColor: "var(--color-line)" }}>
             <div className="whitespace-nowrap text-sm font-bold">{addTo ? "Items to add" : "Current bill"}</div>
