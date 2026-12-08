@@ -9019,7 +9019,7 @@ export type Database = {
         Returns: Json
       }
       add_temp_table: {
-        Args: { p_seats?: number }
+        Args: { p_seats?: number; p_name?: string }
         Returns: Json
       }
       remove_temp_table: {

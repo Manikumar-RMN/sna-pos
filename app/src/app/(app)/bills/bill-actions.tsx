@@ -449,7 +449,14 @@ export function BillActions({
 
       {showFire && (
         <button className="btn btn-pay w-full text-sm" disabled={pending} onClick={() => run(() => fireHeld(orderId))}>
-          {pending ? "Sending…" : `Serve later: send ${heldCount} item${heldCount === 1 ? "" : "s"} to the kitchen now`}
+          {pending ? (
+            "Sending…"
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              <Dual text="Serve later" />
+              <span>: send {heldCount} item{heldCount === 1 ? "" : "s"} to the kitchen now</span>
+            </span>
+          )}
         </button>
       )}
 

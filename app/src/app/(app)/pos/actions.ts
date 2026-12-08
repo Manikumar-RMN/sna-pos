@@ -201,13 +201,15 @@ export async function setOrderNote(orderId: string, note: string, append = false
 }
 
 /** Peak hour: add a temporary table (X1, X2 …) from the order screen. */
-export async function addTempTable(): Promise<{ ok: true; id: string; number: string } | { ok: false; error: string }> {
+export async function addTempTable(seats?: number | null, name?: string | null): Promise<{ ok: true; id: string; number: string } | { ok: false; error: string }> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("add_temp_table", { p_seats: 4 });
+  const s = Math.max(1, Math.min(99, Math.round(Number(seats) || 4)));
+  const { data, error } = await supabase.rpc("add_temp_table", { p_seats: s, p_name: (name ?? "").trim().slice(0, 12) });
   if (error) return { ok: false, error: friendlyDbError(error) };
   const r = (data ?? {}) as { id?: string; number?: string };
   if (!r.id) return { ok: false, error: "The table could not be added." };
   revalidatePath("/pos");
+  revalidatePath("/captain");
   return { ok: true, id: r.id, number: r.number ?? "" };
 }
 

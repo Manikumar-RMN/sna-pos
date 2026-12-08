@@ -171,6 +171,7 @@ export function billLines(data: ReceiptData, estimate = false): { lines: Line[];
     }),
   });
   if (f.cashier) L.push({ text: `Cashier: ${data.cashierName}` });
+  if (data.waiterName) L.push({ text: `Waiter: ${data.waiterName}` });
   if (data.token != null) L.push({ text: `TOKEN ${data.token}`, align: "center", big: true });
   if (f.guest && data.guest && (data.guest.name || data.guest.phone)) {
     L.push({ text: `Guest: ${[data.guest.name, data.guest.phone ? `+${data.guest.phone}` : null].filter(Boolean).join(" - ")}` });

@@ -66,7 +66,7 @@ export async function getBill(orderId: string): Promise<BillDetail | null> {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, bill_number, order_type, created_at, subtotal, discount_total, tax_total, tax_included, tax_exempt_amount, exempt_sales, service_charge, rounding_adjustment, grand_total, paid_total, status, payment_status, void_reason, voided_at, voided_by, cashier_id, branch_id, dining_table_id, currency_code, senior_details, merged_into, calc_params, business_date, buyer_gstin, buyer_name, guest_name, guest_phone, delivery_address, token_no, comp_kind, comp_reason, offline_flags",
+      "id, bill_number, order_type, created_at, subtotal, discount_total, tax_total, tax_included, tax_exempt_amount, exempt_sales, service_charge, rounding_adjustment, grand_total, paid_total, status, payment_status, void_reason, voided_at, voided_by, cashier_id, waiter_id, branch_id, dining_table_id, currency_code, senior_details, merged_into, calc_params, business_date, buyer_gstin, buyer_name, guest_name, guest_phone, delivery_address, token_no, comp_kind, comp_reason, offline_flags",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -117,7 +117,7 @@ export async function getBill(orderId: string): Promise<BillDetail | null> {
         .maybeSingle()
     : { data: null };
 
-  const peopleIds = [order.cashier_id, order.voided_by, ...(refunds.data ?? []).map((r) => r.approved_by)].filter(
+  const peopleIds = [order.cashier_id, order.waiter_id, order.voided_by, ...(refunds.data ?? []).map((r) => r.approved_by)].filter(
     Boolean,
   ) as string[];
   const { data: people } = peopleIds.length
@@ -177,6 +177,8 @@ export async function getBill(orderId: string): Promise<BillDetail | null> {
     timezone: tz,
     currency: order.currency_code ?? restaurant.data?.currency_code ?? "INR",
     cashierName: nameOf(order.cashier_id),
+    // The waiter chosen for the table (set on table orders when the KOT is made).
+    waiterName: order.waiter_id ? nameOf(order.waiter_id) : null,
     items: liveItems.map((it) => ({
       name: it.product_name,
       local: it.product_name_local,

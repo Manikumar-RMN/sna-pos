@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { money } from "@/lib/format";
 import {
@@ -51,14 +51,17 @@ export function TableStrip({
   /** Ask the server for fresh data this often (0 = never; the caller refreshes). */
   refreshMs?: number;
   compact?: boolean;
-  /** Peak hour: shows a "+ Temp table" tile that adds a temporary table. */
-  onAddTemp?: () => void;
+  /** Peak hour: shows a "+ Temp table" tile that adds a temporary table (seats, optional name; blank name = X1, X2 …). */
+  onAddTemp?: (seats: number, name: string) => void;
   /** Removes a free temporary table (listed under the tiles). */
   onRemoveTemp?: (tableId: string) => void;
   tempBusy?: boolean;
 }) {
   const router = useRouter();
   const elapsed = useFloorClock(floor);
+  const [tempForm, setTempForm] = useState(false);
+  const [tempName, setTempName] = useState("");
+  const [tempSeats, setTempSeats] = useState(4);
   useEffect(() => {
     if (!refreshMs) return;
     const t = setInterval(() => router.refresh(), refreshMs);
@@ -178,8 +181,9 @@ export function TableStrip({
           <button
             type="button"
             role="listitem"
-            onClick={onAddTemp}
+            onClick={() => setTempForm((v) => !v)}
             disabled={tempBusy}
+            aria-expanded={tempForm}
             className="tap flex min-h-16 flex-col items-center justify-center rounded-xl border-2 border-dashed p-2 text-center text-sm font-bold"
             style={{ borderColor: "var(--color-line)", color: "var(--color-ink-2)", opacity: tempBusy ? 0.6 : 1 }}
           >
@@ -190,6 +194,47 @@ export function TableStrip({
           </button>
         )}
       </div>
+
+      {onAddTemp && tempForm && (
+        <form
+          className="mt-2 flex flex-wrap items-end gap-2 rounded-xl border p-2 text-xs"
+          style={{ borderColor: "var(--color-line)" }}
+          aria-label="Add a temporary table"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onAddTemp(tempSeats, tempName.trim());
+            setTempForm(false);
+            setTempName("");
+            setTempSeats(4);
+          }}
+        >
+          <label className="flex flex-col gap-1">
+            <span style={{ color: "var(--color-ink-3)" }}>Name (optional)</span>
+            <input className="field h-9 w-32 text-sm" maxLength={12} placeholder="X1, X2 …" value={tempName} onChange={(e) => setTempName(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span style={{ color: "var(--color-ink-3)" }}>Seats</span>
+            <input
+              className="field h-9 w-16 text-sm"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={tempSeats}
+              onChange={(e) => setTempSeats(Math.max(1, Math.min(99, Number(e.target.value) || 1)))}
+            />
+          </label>
+          <button type="submit" className="btn btn-primary h-9 text-sm" style={{ flex: "none", minHeight: 36, padding: "0 14px" }} disabled={tempBusy}>
+            Add table
+          </button>
+          <button type="button" className="btn h-9 text-sm" style={{ flex: "none", minHeight: 36, padding: "0 12px" }} onClick={() => setTempForm(false)}>
+            Cancel
+          </button>
+          <span className="w-full" style={{ color: "var(--color-ink-3)" }}>
+            It is removed by itself when its bill is paid.
+          </span>
+        </form>
+      )}
 
       {onRemoveTemp && tables.some((t) => t.temp && t.openBills.length === 0) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Remove free temporary tables">

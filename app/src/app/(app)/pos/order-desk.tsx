@@ -174,12 +174,12 @@ export function OrderDesk({
 
   // Peak hour: add a temporary table with one tap and open it for the order; free ones can be removed again.
   const [tempPending, startTemp] = useTransition();
-  function addTemp() {
+  function addTemp(seats?: number, name?: string) {
     if (!online) return setNotice("No internet: a table cannot be added now.");
     startTemp(async () => {
       let res: Awaited<ReturnType<typeof addTempTable>>;
       try {
-        res = await addTempTable();
+        res = await addTempTable(seats ?? 4, name ?? "");
       } catch {
         return setNotice("The table could not be added. Check the internet and try again.");
       }

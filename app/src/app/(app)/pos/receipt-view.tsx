@@ -31,6 +31,8 @@ export type ReceiptData = {
   timezone: string;
   currency: string;
   cashierName: string;
+  /** The table's waiter, when one was chosen. */
+  waiterName?: string | null;
   /** unit: "kg" for items sold by weight. */
   items: { name: string; local?: string | null; options: string | null; qty: number; unit?: string | null; unitPrice: number; amount: number; offerName?: string | null; listPrice?: number | null }[];
   /** Tax components summed over the bill. */
@@ -419,6 +421,7 @@ export function ReceiptView({
         </div>
         <div className="text-[1em]">{whenStr}</div>
         {f.cashier && <div className="text-[1em]">Cashier: {data.cashierName}</div>}
+        {data.waiterName && <div className="text-[1em]">Waiter: {data.waiterName}</div>}
         {data.token != null && (
           <div className="mt-1 border-2 py-0.5 text-center text-[1.8em] font-bold" style={{ borderColor: "#111" }}>
             TOKEN {data.token}

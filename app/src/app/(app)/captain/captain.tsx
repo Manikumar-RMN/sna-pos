@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { money, billRefLc } from "@/lib/format";
 import { STATE_LABEL, STATE_ORDER, STATE_STYLE, classifyTable, type FloorRow, type TableState } from "@/lib/table-status";
 import { useFloorClock } from "../floor/use-floor-clock";
-import { DishName } from "../lang";
-import { addToBill, placeOrder, type CartItem } from "../pos/actions";
+import { DishName, Dual } from "../lang";
+import { addTempTable, addToBill, placeOrder, setOrderNote, setOrderWaiter, type CartItem } from "../pos/actions";
 import { KotSheet } from "./kot-sheet";
 import { ReadyAlerts } from "./ready-alerts";
 import { OptionPicker, SizePicker, WeightPicker, qtyText, type ChosenOption, type MenuItem } from "../pos/pos-terminal";
@@ -16,6 +16,8 @@ export type CaptainTable = {
   id: string;
   number: string;
   seats: number | null;
+  /** A temporary table added for the rush (X1, X2 …); removed by itself when its bill is paid. */
+  temp?: boolean;
   /** Facts from public.floor_status for the colours; null when not available (plain free / busy then). */
   floor?: FloorRow | null;
   bills: { id: string; billNumber: string; total: number; since: string; covers: number | null }[];
@@ -32,6 +34,8 @@ export function Captain({
   menu,
   categoryParents,
   allowHold = false,
+  waiters = [],
+  meId = null,
 }: {
   currency: string;
   tables: CaptainTable[];
@@ -39,8 +43,13 @@ export function Captain({
   categoryParents: Record<string, { id: string; name: string }>;
   /** Professional: "Serve later" on each item. */
   allowHold?: boolean;
+  /** Staff who can be credited as the table's waiter. */
+  waiters?: { id: string; name: string }[];
+  /** The captain signed in: picked as the waiter unless changed. */
+  meId?: string | null;
 }) {
   const router = useRouter();
+  const [addingTemp, setAddingTemp] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const [asking, setAsking] = useState<CaptainTable | null>(null); // free table: how many guests / which bill
   const [done, setDone] = useState<string | null>(null);
@@ -63,6 +72,8 @@ export function Captain({
         currency={currency}
         categoryParents={categoryParents}
         allowHold={allowHold}
+        waiters={waiters}
+        meId={meId}
         onBack={() => setTarget(null)}
         onSent={(text) => {
           setTarget(null);
@@ -119,7 +130,14 @@ export function Captain({
                 style={{ ...tint, borderWidth: 2 }}
               >
                 <span className="flex w-full items-start justify-between gap-1">
-                  <span className="text-lg font-bold">{t.number}</span>
+                  <span className="text-lg font-bold">
+                    {t.number}
+                    {t.temp && (
+                      <span className="ml-1 rounded px-1 align-middle text-[9px] font-bold uppercase" style={{ background: "var(--color-accent)", color: "var(--color-accent-ink)" }}>
+                        Temp
+                      </span>
+                    )}
+                  </span>
                   {state !== "free" && state !== "busy" && (
                     <span className="rounded px-1 text-[10px] font-bold" style={{ background: "var(--color-surface)", color: "var(--color-ink-2)" }}>
                       {STATE_LABEL[state]}
@@ -154,7 +172,31 @@ export function Captain({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              setDone(null);
+              setAddingTemp(true);
+            }}
+            className="tap flex min-h-24 flex-col items-center justify-center rounded-xl border-2 border-dashed p-3 text-center text-sm font-bold"
+            style={{ borderColor: "var(--color-line)", color: "var(--color-ink-2)" }}
+          >
+            + Temp table
+            <span className="text-[10px] font-normal" style={{ color: "var(--color-ink-3)" }}>
+              for peak hours
+            </span>
+          </button>
         </div>
+      )}
+      {addingTemp && (
+        <TempSheet
+          onCancel={() => setAddingTemp(false)}
+          onAdded={(t, covers) => {
+            setAddingTemp(false);
+            setTarget({ table: t, billId: null, billNumber: null, covers });
+            router.refresh();
+          }}
+        />
       )}
       {tables.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px]" style={{ color: "var(--color-ink-3)" }} aria-label="Table colours">
@@ -181,6 +223,67 @@ export function Captain({
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Peak hour: add a temporary table (optional name; blank = X1, X2 …), seats = guests, and open it for the order. */
+function TempSheet({ onCancel, onAdded }: { onCancel: () => void; onAdded: (t: CaptainTable, covers: number | null) => void }) {
+  const [covers, setCovers] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  function add() {
+    setError(null);
+    start(async () => {
+      try {
+        const r = await addTempTable(covers ?? 4, name.trim());
+        if (!r.ok) return setError(r.error);
+        onAdded({ id: r.id, number: r.number, seats: covers ?? 4, temp: true, bills: [] }, covers);
+      } catch {
+        setError("The table could not be added. Check the internet and try again.");
+      }
+    });
+  }
+  return (
+    <div className="fixed inset-0 z-50 grid items-end p-0 sm:place-items-center sm:p-4" style={{ background: "rgba(10,8,20,.55)" }} onClick={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="card w-full max-w-md rounded-b-none p-5 sm:rounded-b-2xl" style={{ background: "var(--color-surface)" }} role="dialog" aria-label="Add a temporary table">
+        <h3 className="text-lg font-bold">Temp table</h3>
+        <p className="mt-1 text-xs" style={{ color: "var(--color-ink-3)" }}>
+          For the rush. It is removed by itself when its bill is paid.
+        </p>
+        <label className="mt-3 block text-sm font-semibold">
+          Name (optional)
+          <input className="field mt-1" maxLength={12} placeholder="Leave blank for X1, X2 …" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="mt-3 text-sm font-semibold">How many guests?</div>
+        <div className="mt-2 grid grid-cols-6 gap-1.5">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              className="tap rounded-lg border py-2.5 text-sm font-semibold"
+              style={{ borderColor: covers === n ? "var(--color-brand)" : "var(--color-line)", background: covers === n ? "var(--color-brand-soft)" : "transparent" }}
+              onClick={() => setCovers(n)}
+              aria-pressed={covers === n}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        {error && (
+          <p className="mt-2 text-sm" role="alert" style={{ color: "var(--color-bad)" }}>
+            {error}
+          </p>
+        )}
+        <div className="mt-4 flex gap-2">
+          <button className="btn" style={{ flex: "none", padding: "0 16px" }} onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" style={{ flex: 1 }} disabled={pending} onClick={add}>
+            {pending ? "Adding…" : covers ? `Add table · ${covers} guests` : "Add table"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -243,6 +346,8 @@ function OrderView({
   currency,
   categoryParents,
   allowHold,
+  waiters,
+  meId,
   onBack,
   onSent,
 }: {
@@ -251,10 +356,16 @@ function OrderView({
   currency: string;
   categoryParents: Record<string, { id: string; name: string }>;
   allowHold: boolean;
+  waiters: { id: string; name: string }[];
+  meId: string | null;
   onBack: () => void;
   onSent: (text: string) => void;
 }) {
   const [cart, setCart] = useState<Line[]>([]);
+  // New table order: the waiter credited (the captain signed in, unless changed). Added items keep the bill's waiter.
+  const [waiterId, setWaiterId] = useState<string>(() => (meId && waiters.some((w) => w.id === meId) ? meId : waiters.length === 1 ? waiters[0].id : ""));
+  /** Allergy / special instruction for the whole order; printed on the kitchen ticket and shown on the kitchen screen. */
+  const [orderNote, setOrderNoteText] = useState("");
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<string | null>(null);
   const [sizing, setSizing] = useState<MenuItem | null>(null);
@@ -315,6 +426,7 @@ function OrderView({
   function send() {
     if (!cart.length) return;
     setError(null);
+    if (!target.billId && waiters.length > 0 && !waiterId) return setError("Select the waiter for this table.");
     const laterCount = allowHold ? cart.filter((l) => l.hold).reduce((s, l) => s + (l.item.byWeight ? 1 : l.qty), 0) : 0;
     const laterNote = laterCount > 0 ? ` ${laterCount} item${laterCount === 1 ? "" : "s"} marked Serve later: send from the bill when the guest is ready.` : "";
     const sentText = count - laterCount > 0 ? `Sent to the kitchen: ${count - laterCount} item${count - laterCount === 1 ? "" : "s"}` : "Saved, nothing sent to the kitchen yet";
@@ -323,7 +435,12 @@ function OrderView({
       if (target.billId) {
         const r = await addToBill(target.billId, items, ref.current);
         if (!r.ok) return setError(r.error);
-        onSent(`${sentText} for table ${target.table.number} (${billRefLc(target.billNumber)}).${laterNote}`);
+        let noteWarn = "";
+        if (orderNote.trim()) {
+          const nr = await setOrderNote(target.billId, orderNote.trim(), true).catch(() => null);
+          if (!nr?.ok) noteWarn = " But the allergy note was not saved: tell the kitchen directly.";
+        }
+        onSent(`${sentText} for table ${target.table.number} (${billRefLc(target.billNumber)}).${laterNote}${noteWarn}`);
       } else {
         const r = await placeOrder({
           items,
@@ -340,6 +457,16 @@ function OrderView({
           covers: target.covers,
         });
         if (!r.ok) return setError(r.error);
+        const problems: string[] = [];
+        if (orderNote.trim()) {
+          const nr = await setOrderNote(r.orderId, orderNote.trim()).catch(() => null);
+          if (!nr?.ok) problems.push("the allergy note was not saved (tell the kitchen directly)");
+        }
+        if (waiterId) {
+          const wr = await setOrderWaiter(r.orderId, waiterId).catch(() => null);
+          if (!wr?.ok) problems.push("the waiter was not set");
+        }
+        if (problems.length) return onSent(`Saved: table ${target.table.number}, ${billRefLc(r.billNumber)}. But ${problems.join(" and ")}.`);
         onSent(`${laterCount >= count ? "Saved" : "Sent to the kitchen"}: table ${target.table.number}, ${billRefLc(r.billNumber)}.${laterNote}`);
       }
     });
@@ -372,6 +499,32 @@ function OrderView({
       <ReadyAlerts />
       {showKots && target.billId && <KotSheet orderId={target.billId} billNumber={target.billNumber} onClose={() => setShowKots(false)} onChanged={() => {}} />}
 
+      <div className="mb-2 flex flex-wrap gap-2">
+        {!target.billId && waiters.length > 0 && (
+          <label className="flex min-w-[9rem] flex-1 flex-col text-[11px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
+            Waiter
+            <select id="captain-waiter" className="field mt-0.5 h-10 text-sm" value={waiterId} onChange={(e) => setWaiterId(e.target.value)}>
+              <option value="">Select waiter…</option>
+              {waiters.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="flex min-w-[9rem] flex-[2] flex-col text-[11px] font-semibold" style={{ color: "var(--color-bad)" }}>
+          ⚠ Allergy / special instruction
+          <input
+            className="field mt-0.5 h-10 text-sm"
+            maxLength={200}
+            placeholder="e.g. Nut allergy"
+            aria-label="Allergy or special instruction for the whole order"
+            value={orderNote}
+            onChange={(e) => setOrderNoteText(e.target.value)}
+          />
+        </label>
+      </div>
       <input className="field mb-2" placeholder="Search the menu…" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
       {!search.trim() && (
         <div className="-mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 pb-1">
@@ -495,7 +648,14 @@ function OrderView({
                       aria-pressed={!!l.hold}
                       onClick={() => setCart((c) => c.map((x) => (x === l ? { ...x, hold: !x.hold } : x)))}
                     >
-                      {l.hold ? "Serve later ✓ — kept off the kitchen ticket" : "Serve later (send to kitchen when guest is ready)"}
+                      {l.hold ? (
+                        "Serve later ✓ — kept off the kitchen ticket"
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Dual text="Serve later" />
+                          <span>(send to kitchen when guest is ready)</span>
+                        </span>
+                      )}
                     </button>
                   )}
                 </div>

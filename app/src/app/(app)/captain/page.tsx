@@ -19,7 +19,7 @@ export default async function CaptainPage() {
   const supabase = await createClient();
   const [{ data: bs }, { data: tables }, { data: open }, items, parents, floor] = await Promise.all([
     supabase.from("branch_settings").select("shifts_enabled, packing_product_id").eq("branch_id", user.branch_id).maybeSingle(),
-    supabase.from("dining_tables").select("id, table_number, seats").eq("is_active", true).eq("is_kiosk", false),
+    supabase.from("dining_tables").select("id, table_number, seats, is_temporary").eq("is_active", true).eq("is_kiosk", false),
     supabase
       .from("orders")
       .select("id, bill_number, dining_table_id, grand_total, created_at, covers")
@@ -44,6 +44,10 @@ export default async function CaptainPage() {
     }
   }
 
+  // Staff to credit as the table's waiter (the captain signed in is picked first).
+  const { data: waiterRows } = await supabase.from("users").select("id, full_name").eq("is_active", true).is("deleted_at", null).order("full_name");
+  const waiters = (waiterRows ?? []).map((u) => ({ id: u.id, name: u.full_name }));
+
   const list: CaptainTable[] = (tables ?? [])
     .slice()
     .sort(byTableNumber)
@@ -51,6 +55,7 @@ export default async function CaptainPage() {
       id: t.id,
       number: t.table_number,
       seats: t.seats ?? null,
+      temp: !!t.is_temporary,
       floor: floorById.get(t.id) ?? null,
       bills: (open ?? [])
         .filter((o) => o.dining_table_id === t.id)
@@ -64,6 +69,8 @@ export default async function CaptainPage() {
       menu={items.filter((x) => x.id !== bs?.packing_product_id)}
       categoryParents={parents}
       allowHold={has(user, "courses")}
+      waiters={waiters}
+      meId={user.user_id}
     />
   );
 }
