@@ -200,6 +200,17 @@ export async function setOrderNote(orderId: string, note: string, append = false
   return { ok: true };
 }
 
+/** The waiter who served the table, chosen on the order screen when the KOT is made. */
+export async function setOrderWaiter(orderId: string, waiterId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, error: "Bill not found." };
+  if (waiterId && !/^[0-9a-f-]{36}$/i.test(waiterId)) return { ok: false, error: "Waiter not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_order_waiter", { p_order_id: orderId, p_waiter: waiterId as string });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  revalidatePath("/kitchen");
+  return { ok: true };
+}
+
 /** Menu, tax rules and a bill-number series so this device can keep billing without the internet. */
 export async function getOfflineSnapshot(deviceKey: string): Promise<{ ok: true; snapshot: unknown } | { ok: false; error: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(deviceKey)) return { ok: false, error: "Bad device key." };

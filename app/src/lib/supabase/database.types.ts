@@ -9015,6 +9015,10 @@ export type Database = {
         Args: { p_append?: boolean; p_note: string; p_order_id: string }
         Returns: Json
       }
+      set_order_waiter: {
+        Args: { p_order_id: string; p_waiter: string }
+        Returns: Json
+      }
       set_order_guest: {
         Args: {
           p_address?: string

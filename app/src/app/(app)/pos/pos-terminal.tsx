@@ -7,7 +7,7 @@ import { money, orderTypeLabel, roundCash, billRefLc } from "@/lib/format";
 import { parseDiscountInput } from "@/lib/discount";
 import { UpiQr } from "../upi-qr";
 import { ApprovalPrompt, cleanMessage, neededRight } from "../approval";
-import { addToBill, getOfflineSnapshot, placeOrder, quoteOrder, setOrderNote, stockWarnings, type CartItem, type PlaceOrderInput, type Quote, type Senior } from "./actions";
+import { addToBill, getOfflineSnapshot, placeOrder, quoteOrder, setOrderNote, setOrderWaiter, stockWarnings, type CartItem, type PlaceOrderInput, type Quote, type Senior } from "./actions";
 import { makeComplimentary } from "../bills/actions";
 import { NcChargeSelect } from "../bills/nc-charge-select";
 import { customerFavourites, findCustomer, type GuestFavourites, type RegularGuest } from "../bills/actions";
@@ -259,6 +259,7 @@ export function PosTerminal({
   tables,
   addTo,
   packing = null,
+  waiters = [],
   allowHold = false,
   customerDisplay = null,
   tableOrdersWaiting = 0,
@@ -299,6 +300,8 @@ export function PosTerminal({
   addTo: AddTo | null;
   /** The outlet's packing charge, or null when it has none. */
   packing?: PackingRule | null;
+  /** Active staff the cashier can choose as the waiter of a table order. */
+  waiters?: { id: string; name: string }[];
   /** Professional: hold items for the next course. */
   allowHold?: boolean;
   /** Add-on: a second screen facing the guest shows the order and total. Value = restaurant name. */
@@ -342,6 +345,7 @@ export function PosTerminal({
   const [search, setSearch] = useState("");
   /** The bill-level "Allergy / special instruction" note; printed on the kitchen ticket. */
   const [orderNote, setOrderNoteText] = useState("");
+  const [waiterId, setWaiterId] = useState("");
   /** The quick "Code" box: the item code typed from memory (the same code the barcode scanner uses). */
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
@@ -1055,6 +1059,7 @@ export function PosTerminal({
     setScChoice(null);
     setSenior(null);
     setOrderNoteText("");
+    setWaiterId("");
     setError(null);
     setMaybeSaved(false);
   }
@@ -1233,6 +1238,7 @@ export function PosTerminal({
     if (needSeparate) return setError(`Table ${chosenTable?.number ?? ""} already has an open bill. Add to it, or tick “Start a separate bill for this table”.`);
     const guestsProblem = coversError({ askCovers, orderType, adding: !!addTo, offline, text: covers });
     if (guestsProblem) return setError(guestsProblem);
+    if (tableOrder && !addTo && !offline && waiters.length > 0 && !waiterId) return setError("Select the waiter for this table.");
     if (offline) return submitOffline(mode);
     const payNow = mode === "pay";
     if (payNow && !methodId) return setError("Choose how the customer paid.");
@@ -1307,6 +1313,15 @@ export function PosTerminal({
           if (!nr.ok) setError(`The order was saved, but the allergy note was not: ${cleanMessage(nr.error)}`);
         } catch {
           setError("The order was saved, but the allergy note could not be saved. Tell the kitchen directly.");
+        }
+      }
+      // The waiter chosen for the table is credited on the bill.
+      if (waiterId) {
+        try {
+          const wr = await setOrderWaiter(res.orderId, waiterId);
+          if (!wr.ok) setError(`The order was saved, but the waiter was not set: ${cleanMessage(wr.error)}`);
+        } catch {
+          setError("The order was saved, but the waiter could not be set. Set it from the bill.");
         }
       }
       setSaved(next);
@@ -2235,6 +2250,28 @@ export function PosTerminal({
                   ))}
                   {stockStrip.more > 0 && <div>and {stockStrip.more} more.</div>}
                   <div className="font-semibold">{stockStrip.footer}</div>
+                </div>
+              )}
+              {tableOrder && !addTo && waiters.length > 0 && lines.length > 0 && (
+                <div className="mb-2">
+                  <div className="mb-1 text-[11px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
+                    Waiter
+                  </div>
+                  <select
+                    id="order-waiter"
+                    aria-label="Waiter for this table"
+                    value={waiterId}
+                    onChange={(e) => setWaiterId(e.target.value)}
+                    className="w-full rounded-md border px-2 py-1.5 text-sm"
+                    style={{ borderColor: waiterId ? "var(--color-line)" : "var(--color-warn)", background: "var(--color-surface)" }}
+                  >
+                    <option value="">Select waiter…</option>
+                    {waiters.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               )}
               {tableOrder && lines.length > 0 && (

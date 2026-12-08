@@ -63,7 +63,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         settings: bs.data,
         data: bs.data?.shifts_enabled ? (await supabase.from("shifts").select("id").eq("status", "open").limit(1).maybeSingle()).data : { id: "auto" },
       })),
-    supabase.from("dining_tables").select("id, table_number, seats, waiter_id").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
+    supabase.from("dining_tables").select("id, table_number, seats").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
     supabase
       .from("orders")
       .select("id, bill_number, dining_table_id, grand_total")
@@ -181,13 +181,9 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   }
 
   const sortedTables = [...(tables ?? [])].sort(byTableNumber);
-  // Names of the waiters assigned to tables (a failed lookup just means no names on the tiles).
-  const waiterIds = [...new Set(sortedTables.map((t) => t.waiter_id).filter((x): x is string => !!x))];
-  const waiterNames = new Map<string, string>();
-  if (waiterIds.length > 0) {
-    const { data: ws } = await supabase.from("users").select("id, full_name").in("id", waiterIds);
-    for (const w of ws ?? []) waiterNames.set(w.id, w.full_name);
-  }
+  // Staff the cashier can pick as the waiter of a table order (a failed lookup just leaves the list empty).
+  const { data: waiterRows } = await supabase.from("users").select("id, full_name").eq("is_active", true).is("deleted_at", null).order("full_name");
+  const waiters = (waiterRows ?? []).map((u) => ({ id: u.id, name: u.full_name }));
   const orderTypes = (settings?.order_types ?? []).filter((t): t is "dine_in" | "takeaway" | "delivery" => t === "dine_in" || t === "takeaway" || t === "delivery");
   // Top sellers strip: this outlet's best sellers of the last 30 days. A failure only hides the strip.
   const { data: topRows } = await supabase.rpc("top_sellers", { p_days: 30, p_limit: 8 });
@@ -220,6 +216,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       openBills: (openByTable.get(t.id) ?? []).map(({ id, billNumber }) => ({ id, billNumber })),
     })),
     packing,
+    waiters,
     allowHold: has(user, "courses"),
     customerDisplay: has(user, "customer_display") ? user.trading_name : null,
     stockCheck: has(user, "stock"),
@@ -236,7 +233,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       <OrderDesk
         terminal={terminalProps}
         currency={user.currency_code}
-        tables={sortedTables.map((t) => ({ id: t.id, number: t.table_number, seats: t.seats ?? null, waiter: t.waiter_id ? (waiterNames.get(t.waiter_id) ?? null) : null, openBills: openByTable.get(t.id) ?? [] }))}
+        tables={sortedTables.map((t) => ({ id: t.id, number: t.table_number, seats: t.seats ?? null, openBills: openByTable.get(t.id) ?? [] }))}
         floor={floor}
         showStrip={dineIn && sortedTables.length > 0}
         selection={selection}
