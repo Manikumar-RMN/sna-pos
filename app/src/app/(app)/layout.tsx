@@ -159,7 +159,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         {/* Phone: green top bar with the menu */}
         <header className="kolam rounded-b-[22px] px-4 pb-2 pt-3 text-white md:hidden" style={{ background: "var(--color-brand)" }}>
           <div className="flex items-center gap-3 pb-2">
-            <Link href="/dashboard" className="flex items-center gap-2.5">
+            <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5">
               <Mark size={36} />
               <div className="leading-tight">
                 <div className="font-display text-sm font-bold">SNA POS</div>

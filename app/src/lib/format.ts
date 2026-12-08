@@ -172,3 +172,9 @@ export const isOrderRef = (no: string | null | undefined): boolean => /^OPEN-/.t
 export const billRef = (no: string | null | undefined): string => (isOrderRef(no) ? `Order ${(no ?? "").slice(5)}` : `Bill ${no ?? ""}`);
 /** The same in lower case, for the middle of a sentence: "order 00012" / "bill 01126-0007". */
 export const billRefLc = (no: string | null | undefined): string => (isOrderRef(no) ? `order ${(no ?? "").slice(5)}` : `bill ${no ?? ""}`);
+
+/** Short table label: numbered tables read "T5"; a named table ("Garden 1", "X1") keeps its own name. */
+export function tableShort(n: string | number | null | undefined): string {
+  const s = String(n ?? "").trim();
+  return /^[0-9]+$/.test(s) ? `T${s}` : s;
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { money } from "@/lib/format";
+import { money, tableShort } from "@/lib/format";
 import {
   STATE_HELP,
   STATE_LABEL,
@@ -260,7 +260,7 @@ export function TableStrip({
       {selected && selected.openBills.length > 1 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Open bills on table ${selected.number}`}>
           <span className="text-xs" style={{ color: "var(--color-ink-3)" }}>
-            T{selected.number} bills:
+            {tableShort(selected.number)} bills:
           </span>
           {selected.openBills.map((b) => (
             <button

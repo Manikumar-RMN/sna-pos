@@ -220,7 +220,7 @@ Authorization: Bearer snapi_…
         </p>
         <p className="mt-2" style={{ color: "var(--color-ink-2)" }}>
           When you accept, reject or mark an order ready, SNA POS sends the partner&rsquo;s address (set below for each channel) a POST like
-          <code className="mx-1 rounded px-1 text-xs" style={{ background: "var(--color-ground)" }}>{`{"event":"ready","channel":"swiggy","order_id":"SW-123456","bill_number":"…","reason":null,"at":"…"}`}</code>
+          <code className="mx-1 break-all rounded px-1 text-xs" style={{ background: "var(--color-ground)" }}>{`{"event":"ready","channel":"swiggy","order_id":"SW-123456","bill_number":"…","reason":null,"at":"…"}`}</code>
           with the header <b>X-SNA-Signature</b>: the hex HMAC-SHA256 of the body using the channel&rsquo;s secret.
         </p>
       </details>

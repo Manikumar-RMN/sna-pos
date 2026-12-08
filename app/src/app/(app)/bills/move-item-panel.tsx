@@ -1,6 +1,6 @@
 "use client";
 
-import { billRefLc } from "@/lib/format";
+import { billRefLc, tableShort } from "@/lib/format";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ApprovalPrompt, cleanMessage, neededRight } from "../approval";
@@ -166,7 +166,7 @@ export function MoveItemPanel({
                 type="button"
                 onClick={() => setToTable(t.id)}
                 aria-pressed={toTable === t.id}
-                aria-label={t.busy ? `T${t.number}, has an open bill` : `T${t.number}, free`}
+                aria-label={t.busy ? `${tableShort(t.number)}, has an open bill` : `${tableShort(t.number)}, free`}
                 className="rounded-md border px-2.5 py-1 text-xs font-semibold"
                 style={{
                   borderColor: toTable === t.id ? "var(--color-brand)" : t.busy ? "var(--color-brand)" : "var(--color-line)",
@@ -175,7 +175,7 @@ export function MoveItemPanel({
                   color: toTable === t.id ? "#fff" : "var(--color-ink-2)",
                 }}
               >
-                T{t.number}
+                {tableShort(t.number)}
                 {t.busy ? " ●" : ""}
               </button>
             ))}
@@ -196,7 +196,7 @@ export function MoveItemPanel({
         </p>
       )}
       <button className="btn btn-primary mt-3 w-full text-sm" disabled={pending || chosen === 0 || all || !toTable} onClick={submit}>
-        {pending ? "Moving…" : chosen === 0 ? "Move items" : `Move ${chosen} to ${target ? `T${target.number}` : "a table"}`}
+        {pending ? "Moving…" : chosen === 0 ? "Move items" : `Move ${chosen} to ${target ? tableShort(target.number) : "a table"}`}
       </button>
       {all && chosen > 0 && (
         <p className="mt-1.5 text-xs" style={{ color: "var(--color-ink-3)" }}>

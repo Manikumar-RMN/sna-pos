@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { money, roundCash, billRef, billRefLc, isOrderRef } from "@/lib/format";
+import { money, roundCash, billRef, billRefLc, isOrderRef, tableShort } from "@/lib/format";
 import { parseDiscountInput } from "@/lib/discount";
 import { UpiQr } from "../upi-qr";
 import { Dual } from "../lang";
@@ -1068,7 +1068,7 @@ export function BillActions({
                       className="rounded-md border px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
                       style={{ borderColor: outletTable === t.id ? "var(--color-brand)" : "var(--color-line)", background: outletTable === t.id ? "var(--color-brand)" : "transparent", color: outletTable === t.id ? "#fff" : "var(--color-ink-2)" }}
                     >
-                      T{t.number}
+                      {tableShort(t.number)}
                     </button>
                   ))}
                 </div>
@@ -1411,14 +1411,14 @@ export function BillActions({
                           onClick={() => setMoveTo(t.id)}
                           disabled={t.busy}
                           className="rounded-md border px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
-                          aria-label={t.busy ? `T${t.number}, has an open bill` : `T${t.number}`}
+                          aria-label={t.busy ? `${tableShort(t.number)}, has an open bill` : tableShort(t.number)}
                           style={{
                             borderColor: moveTo === t.id ? "var(--color-brand)" : "var(--color-line)",
                             background: moveTo === t.id ? "var(--color-brand)" : "transparent",
                             color: moveTo === t.id ? "#fff" : "var(--color-ink-2)",
                           }}
                         >
-                          T{t.number}
+                          {tableShort(t.number)}
                         </button>
                       ))}
                   </div>
@@ -1474,7 +1474,7 @@ export function BillActions({
                           <input type="radio" name="merge" checked={mergeFrom === b.id} onChange={() => setMergeFrom(b.id)} />
                           <span className="flex-1">
                             {billRef(b.billNumber)}
-                            {b.table ? ` · T${b.table}` : ""}
+                            {b.table ? ` · ${tableShort(b.table)}` : ""}
                           </span>
                           <span className="font-semibold">{m(b.total)}</span>
                         </label>

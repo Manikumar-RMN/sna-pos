@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { money, orderTypeLabel, roundCash, billRefLc } from "@/lib/format";
+import { money, orderTypeLabel, roundCash, billRefLc, tableShort } from "@/lib/format";
 import { parseDiscountInput } from "@/lib/discount";
 import { UpiQr } from "../upi-qr";
 import { ApprovalPrompt, cleanMessage, neededRight } from "../approval";
@@ -1898,7 +1898,7 @@ export function PosTerminal({
               </span>
             ) : lockedTable ? (
               <span className="text-xs font-semibold" style={{ color: "var(--color-ink-2)" }}>
-                <Dual text="Dine in" /> · T{lockedTable.number}
+                <Dual text="Dine in" /> · {tableShort(lockedTable.number)}
               </span>
             ) : (
               <div className="flex overflow-hidden rounded-lg border" style={{ borderColor: "var(--color-line)" }}>
@@ -1982,7 +1982,7 @@ export function PosTerminal({
               <div className="flex flex-wrap gap-1.5">
                 <Chip label="None" active={tableId === null} onClick={() => chooseTable(null)} />
                 {tables.map((t) => (
-                  <Chip key={t.id} label={`T${t.number}`} busy={t.busy} active={tableId === t.id} onClick={() => chooseTable(t.id)} />
+                  <Chip key={t.id} label={tableShort(t.number)} busy={t.busy} active={tableId === t.id} onClick={() => chooseTable(t.id)} />
                 ))}
               </div>
               {chosenTable && chosenTable.openBills.length > 0 && (

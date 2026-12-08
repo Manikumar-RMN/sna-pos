@@ -12,6 +12,7 @@ import {
   stateStyle,
   timeOnly,
   todayIn,
+  tableShort,
 } from "@/lib/format";
 
 const FILTERS = [
@@ -158,7 +159,7 @@ export default async function BillsPage({
                     <td className="px-4 py-3 tabular-nums">{timeOnly(o.created_at, tz)}</td>
                     <td className="px-4 py-3">
                       {orderTypeLabel[o.order_type] ?? o.order_type}
-                      {o.dining_table_id && tableNo.get(o.dining_table_id) ? ` · T${tableNo.get(o.dining_table_id)}` : ""}
+                      {o.dining_table_id && tableNo.get(o.dining_table_id) ? ` · ${tableShort(tableNo.get(o.dining_table_id))}` : ""}
                     </td>
                     <td className="px-4 py-3">{paidWith.get(o.id) || "—"}</td>
                     <td

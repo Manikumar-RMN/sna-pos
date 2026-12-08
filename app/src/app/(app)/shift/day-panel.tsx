@@ -131,7 +131,7 @@ export function DayPanel({ status, currency, canAsk }: { status: DayStatus; curr
               <input
                 className="field mt-2 h-10 text-sm"
                 inputMode="decimal"
-                placeholder="Cash counted (optional — shows any difference)"
+                placeholder="Cash counted (optional)"
                 value={counted}
                 onChange={(e) => setCounted(e.target.value)}
               />
@@ -195,20 +195,20 @@ export function DayPanel({ status, currency, canAsk }: { status: DayStatus; curr
           <h3 className="mb-2 text-sm font-bold">End-of-day reports</h3>
           <ul className="divide-y text-sm" style={{ borderColor: "var(--color-line)" }}>
             {d && (
-              <li className="flex items-center justify-between py-2">
+              <li className="flex items-center justify-between gap-3 py-2">
                 <span>{niceDate(d.business_date)} · open</span>
-                <Link href={`/shift/day/${d.id}`} className="font-semibold" style={{ color: "var(--color-brand)" }}>
+                <Link href={`/shift/day/${d.id}`} className="shrink-0 whitespace-nowrap font-semibold" style={{ color: "var(--color-brand)" }}>
                   So far →
                 </Link>
               </li>
             )}
             {status.recent.map((x) => (
-              <li key={x.id} className="flex items-center justify-between py-2">
+              <li key={x.id} className="flex items-center justify-between gap-3 py-2">
                 <span>
                   {niceDate(x.business_date)} · {x.status === "parked" ? "waiting (a day was reopened)" : "closed"}
                   {x.total != null && <span style={{ color: "var(--color-ink-3)" }}> · {money(Number(x.total), currency)}</span>}
                 </span>
-                <Link href={`/shift/day/${x.id}`} className="font-semibold" style={{ color: "var(--color-brand)" }}>
+                <Link href={`/shift/day/${x.id}`} className="shrink-0 whitespace-nowrap font-semibold" style={{ color: "var(--color-brand)" }}>
                   Report →
                 </Link>
               </li>

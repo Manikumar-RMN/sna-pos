@@ -31,7 +31,7 @@ export function OutletSwitcher({ info, onGreen }: { info: OutletInfo; onGreen: b
     <label className="flex items-center gap-1.5 text-xs font-bold" style={{ color: onGreen ? "#fff" : "var(--color-ink-2)" }}>
       <span className="hidden sm:inline">Outlet</span>
       <select
-        className="h-9 rounded-xl border px-2 text-xs font-bold"
+        className="h-9 max-w-[9.5rem] truncate rounded-xl border px-2 text-xs font-bold sm:max-w-none"
         style={{ borderColor: "var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)" }}
         value={value}
         disabled={pending}
