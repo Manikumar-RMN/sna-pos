@@ -38,6 +38,42 @@ export function Bookings({
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", party: "2", date: "", time: "", table: "", note: "" });
   const [seating, setSeating] = useState<Record<string, string>>({});
+  /** The booking being changed (party size, time, name …); null = a new booking. */
+  const [editing, setEditing] = useState<Row | null>(null);
+  const blank = { name: "", phone: "", party: "2", date: "", time: "", table: "", note: "" };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  function startEdit(r: Row) {
+    setError(null);
+    const d = r.when ? new Date(r.when) : null;
+    setEditing(r);
+    setForm({
+      name: r.name,
+      phone: r.phone ? `+${r.phone}` : "",
+      party: String(r.party),
+      date: d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : "",
+      time: d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : "",
+      table: r.tableId ?? "",
+      note: r.note ?? "",
+    });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function saveEdit() {
+    if (!editing) return;
+    let when: string | null = null;
+    if (editing.status === "booked") {
+      if (!form.date || !form.time) return setError("Choose the date and time.");
+      when = new Date(`${form.date}T${form.time}`).toISOString();
+    }
+    const id = editing.id;
+    act(async () => {
+      const r = await saveBooking({ id, name: form.name, phone: form.phone, party: Number(form.party), when, tableId: form.table || null, note: form.note });
+      if (r.ok) {
+        setEditing(null);
+        setForm(blank);
+      }
+      return r;
+    });
+  }
   const tableNo = (id: string | null) => tables.find((t) => t.id === id)?.number;
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString("en-IN", { timeZone: timezone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -83,6 +119,7 @@ export function Bookings({
           {tables.map((t) => <option key={t.id} value={t.id}>{t.number}</option>)}
         </select>
         <button className="btn btn-pay h-9 min-h-0 px-3 text-sm" disabled={pending} onClick={() => act(() => setBookingStatus(r.id, "seated", seating[r.id] || r.tableId))}>Seat</button>
+        <button className="btn h-9 min-h-0 border px-3 text-sm" style={{ borderColor: "var(--color-line)" }} disabled={pending} onClick={() => startEdit(r)}>Edit</button>
         {r.phone && <button className="btn h-9 min-h-0 border px-3 text-sm" style={{ borderColor: "var(--color-line)" }} onClick={() => notify(r)}>WhatsApp: table ready</button>}
         <button className="btn h-9 min-h-0 px-3 text-sm" disabled={pending} onClick={() => act(() => setBookingStatus(r.id, r.status === "waiting" ? "cancelled" : "no_show", null))}>
           {r.status === "waiting" ? "Left" : "No-show"}
@@ -98,23 +135,41 @@ export function Bookings({
       <h1 className="text-xl font-bold tracking-tight">Reservations and waiting list</h1>
       {canEdit && (
         <section className="card space-y-2 p-4">
-          <h2 className="text-sm font-bold">New booking or walk-in</h2>
+          <h2 className="text-sm font-bold">{editing ? `Edit ${editing.status === "waiting" ? "waiting guest" : "booking"}: ${editing.name}` : "New booking or walk-in"}</h2>
           <div className="grid gap-2 sm:grid-cols-3">
             <input className="field" placeholder="Guest name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <input className="field" type="tel" placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <input className="field" inputMode="numeric" placeholder="People" value={form.party} onChange={(e) => setForm({ ...form, party: e.target.value })} />
-            <input className="field" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Date" />
-            <input className="field" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} aria-label="Time" />
+            {(!editing || editing.status === "booked") && <input className="field" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Date" />}
+            {(!editing || editing.status === "booked") && <input className="field" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} aria-label="Time" />}
             <select className="field" value={form.table} onChange={(e) => setForm({ ...form, table: e.target.value })} aria-label="Table">
               <option value="">Any table</option>
               {tables.map((t) => <option key={t.id} value={t.id}>Table {t.number}</option>)}
             </select>
           </div>
           <input className="field" placeholder="Note (birthday, high chair…)" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary" disabled={pending} onClick={() => add(false)}>Save booking</button>
-            <button className="btn border" style={{ borderColor: "var(--color-line)" }} disabled={pending} onClick={() => add(true)}>Add to waiting list now</button>
-          </div>
+          {editing ? (
+            <div className="flex flex-wrap gap-2">
+              <button className="btn btn-primary" disabled={pending} onClick={saveEdit}>Save changes</button>
+              <button
+                className="btn border"
+                style={{ borderColor: "var(--color-line)" }}
+                disabled={pending}
+                onClick={() => {
+                  setEditing(null);
+                  setForm(blank);
+                  setError(null);
+                }}
+              >
+                Cancel edit
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button className="btn btn-primary" disabled={pending} onClick={() => add(false)}>Save booking</button>
+              <button className="btn border" style={{ borderColor: "var(--color-line)" }} disabled={pending} onClick={() => add(true)}>Add to waiting list now</button>
+            </div>
+          )}
         </section>
       )}
       {error && <p role="alert" className="text-sm font-semibold" style={{ color: "var(--color-bad)" }}>{error}</p>}

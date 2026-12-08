@@ -17,7 +17,7 @@ import {
   type CustomerRow,
   type CustomerSort,
 } from "@/lib/customers";
-import { exportCustomers } from "./actions";
+import { addCustomer, exportCustomers } from "./actions";
 
 type Col = { key: CustomerSort | null; label: string; right?: boolean };
 
@@ -52,6 +52,25 @@ export function CustomersTable({
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const first = useRef(true);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addPending, startAdd] = useTransition();
+  function saveNew(e: React.FormEvent) {
+    e.preventDefault();
+    setAddError(null);
+    startAdd(async () => {
+      try {
+        const r = await addCustomer(newName, newPhone);
+        if (!r.ok) return setAddError(r.error);
+        // Straight to the guest's page, where birthday, anniversary and notes are added.
+        router.push(`/customers/${r.id}`);
+      } catch {
+        setAddError("The guest could not be added. Check the internet and try again.");
+      }
+    });
+  }
 
   // Search as the person types, after a short pause. The list is read again on the server.
   useEffect(() => {
@@ -97,10 +116,13 @@ export function CustomersTable({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Customers</h1>
           <p className="text-xs" style={{ color: "var(--color-ink-3)" }}>
-            Guests are added when their phone number is put on a bill. Visits and spend count paid bills only; voided bills and refunds are left out.
+            Add a guest with + Add guest, or put a phone number on a bill. Tap a guest to see visits, favourites and dates. Visits and spend count paid bills only; voided bills and refunds are left out.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button className="btn btn-primary" style={{ minHeight: 40, padding: "0 14px" }} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+            + Add guest
+          </button>
           <Link href="/customers/occasions" className="btn border inline-flex items-center" style={{ borderColor: "var(--color-line)", minHeight: 40, padding: "0 14px" }}>
             Birthdays &amp; anniversaries
           </Link>
@@ -111,6 +133,30 @@ export function CustomersTable({
           )}
         </div>
       </div>
+
+      {adding && (
+        <form className="card flex flex-wrap items-end gap-2 p-4" onSubmit={saveNew} aria-label="Add a guest">
+          <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-xs font-semibold">
+            Name
+            <input className="field" required maxLength={80} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Guest name" autoFocus />
+          </label>
+          <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-xs font-semibold">
+            Phone
+            <input className="field" type="tel" required value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="98765 43210" />
+          </label>
+          <button className="btn btn-primary" style={{ flex: "none", minHeight: 44, padding: "0 16px" }} disabled={addPending}>
+            {addPending ? "Saving…" : "Save guest"}
+          </button>
+          <button type="button" className="btn" style={{ flex: "none", minHeight: 44, padding: "0 14px" }} onClick={() => setAdding(false)}>
+            Cancel
+          </button>
+          {addError && (
+            <p role="alert" className="w-full text-sm font-semibold" style={{ color: "var(--color-bad)" }}>
+              {addError}
+            </p>
+          )}
+        </form>
+      )}
 
       <section className="card space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +225,7 @@ export function CustomersTable({
                 <thead>
                   <tr className="text-left text-xs" style={{ color: "var(--color-ink-3)" }}>
                     {cols.map((c) => (
-                      <th key={c.label} className={`py-1.5 ${c.right ? "text-right" : ""}`} aria-sort={c.key && c.key === sort ? (c.key === "name" ? "ascending" : "descending") : undefined}>
+                      <th key={c.label} className={`px-3 py-2 ${c.right ? "text-right" : ""}`} aria-sort={c.key && c.key === sort ? (c.key === "name" ? "ascending" : "descending") : undefined}>
                         {c.key ? (
                           <Link href={customersHref({ q, filter, sort: c.key })} className="font-semibold" style={c.key === sort ? { color: "var(--color-ink)" } : undefined}>
                             {c.label}{c.key === sort ? (c.key === "name" ? " ↑" : " ↓") : ""}
@@ -193,15 +239,21 @@ export function CustomersTable({
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.id} className="border-t" style={{ borderColor: "var(--color-line)" }}>
-                      <td className="py-1.5">
+                    <tr
+                      key={r.id}
+                      className="cursor-pointer border-t hover:bg-[var(--color-brand-soft)]"
+                      style={{ borderColor: "var(--color-line)" }}
+                      onClick={() => router.push(`/customers/${r.id}`)}
+                      title="Open this guest"
+                    >
+                      <td className="px-3 py-2.5">
                         <Link href={`/customers/${r.id}`} className="font-semibold underline-offset-2 hover:underline">{r.name}</Link>
                       </td>
-                      <td className="tabular-nums">{formatPhone(r.phone)}</td>
-                      <td className="text-right tabular-nums">{r.visits}</td>
-                      <td className="text-right tabular-nums">{m(r.spend)}</td>
-                      <td style={isLapsed(r.lastVisitOn, today) ? { color: "var(--color-warn)" } : undefined}>{lastVisitText(r.lastVisitOn, today)}</td>
-                      {showPoints && <td className="text-right tabular-nums">{r.points}</td>}
+                      <td className="whitespace-nowrap px-3 tabular-nums">{formatPhone(r.phone)}</td>
+                      <td className="px-3 text-right tabular-nums">{r.visits}</td>
+                      <td className="whitespace-nowrap px-3 text-right tabular-nums">{m(r.spend)}</td>
+                      <td className="whitespace-nowrap px-3" style={isLapsed(r.lastVisitOn, today) ? { color: "var(--color-warn)" } : undefined}>{lastVisitText(r.lastVisitOn, today)}</td>
+                      {showPoints && <td className="px-3 text-right tabular-nums">{r.points}</td>}
                     </tr>
                   ))}
                 </tbody>

@@ -8342,6 +8342,10 @@ export type Database = {
         Returns: Json
       }
       stock_warnings: { Args: { p_items: Json }; Returns: Json }
+      add_customer: {
+        Args: { p_phone: string; p_name: string }
+        Returns: Json
+      }
       update_customer: {
         Args: {
           p_birthday: string

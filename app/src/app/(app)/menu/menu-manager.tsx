@@ -853,6 +853,12 @@ function ProductModal({
   }, [state, onClose]);
 
   const vegDefault = product?.is_veg === true ? "on" : product?.is_veg === false ? "off" : "";
+  // Escape closes the panel, like the ✕ button.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
     <div
@@ -872,9 +878,18 @@ function ProductModal({
       <form
         action={formAction}
         className="card"
-        style={{ width: "100%", maxWidth: 460, padding: 18, background: "var(--color-surface)" }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ width: "100%", maxWidth: 460, padding: 18, paddingTop: 0, background: "var(--color-surface)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto" }}
       >
-        <h3 className="mb-4 text-lg font-bold">{title}</h3>
+        {/* The heading and ✕ stay at the top while the long form scrolls. */}
+        <div className="sticky top-0 z-10 -mx-[18px] mb-3 flex items-center justify-between gap-2 border-b px-[18px] py-3" style={{ background: "var(--color-surface)", borderColor: "var(--color-line)" }}>
+          <h3 className="text-lg font-bold">{title}</h3>
+          <button type="button" className="btn" style={{ flex: "none", minHeight: 36, padding: "0 12px" }} onClick={onClose} aria-label="Close">
+            ✕ Close
+          </button>
+        </div>
         {product && <input type="hidden" name="id" value={product.id} />}
 
         <label className="mb-1.5 block text-sm font-semibold">Item name</label>

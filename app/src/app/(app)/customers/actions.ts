@@ -20,6 +20,17 @@ import {
   type CustomerRow,
 } from "@/lib/customers";
 
+/** Adds a guest from the Customers screen (name + phone). A phone already on file opens that guest instead. */
+export async function addCustomer(name: string, phone: string): Promise<{ ok: true; id: string; existing: boolean } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_customer", { p_phone: phone.trim(), p_name: name.trim() });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const r = (data ?? {}) as { id?: string; existing?: boolean };
+  if (!r.id) return { ok: false, error: "The guest could not be added." };
+  revalidatePath("/customers");
+  return { ok: true, id: r.id, existing: !!r.existing };
+}
+
 /** Saves the profile. The database checks the right (customer.manage) and writes the audit row with old and new values. */
 export async function updateCustomer(
   id: string,
