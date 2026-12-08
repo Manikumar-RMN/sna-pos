@@ -134,7 +134,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   return (
     <TzProvider timezone={user.timezone}>
     <LangProvider lang={lang}>
-    <div className="min-h-screen md:flex md:gap-3 md:p-3">
+    <div className="min-h-screen overflow-x-clip md:flex md:gap-3 md:p-3">
       {/* Tablet and desktop: green icon rail */}
       <aside
         data-shell="side"

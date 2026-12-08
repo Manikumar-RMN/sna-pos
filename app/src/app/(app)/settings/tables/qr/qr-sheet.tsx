@@ -17,7 +17,7 @@ function Qr({ url }: { url: string }) {
       live = false;
     };
   }, [url]);
-  return <div className="mx-auto h-44 w-44" dangerouslySetInnerHTML={{ __html: svg ?? "" }} aria-label="QR code" />;
+  return <div className="mx-auto aspect-square w-full max-w-44 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg ?? "" }} aria-label="QR code" />;
 }
 
 export function QrSheet({ restaurant, origin, codes }: { restaurant: string; origin: string; codes: Code[] }) {
