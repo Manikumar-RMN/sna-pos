@@ -416,7 +416,7 @@ export function ReceiptView({
           <span>{isOrderRef(data.billNumber) ? `Order: ${data.billNumber.slice(5)}` : `Bill: ${data.billNumber}`}</span>
           <span>
             {orderTypeLabel[data.orderType] ?? data.orderType}
-            {data.tableNumber ? ` · T${data.tableNumber}` : ""}
+            {data.tableNumber ? ` · ${/^[0-9]+$/.test(data.tableNumber) ? "T" : ""}${data.tableNumber}` : ""}
           </span>
         </div>
         <div className="text-[1em]">{whenStr}</div>

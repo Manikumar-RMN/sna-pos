@@ -158,7 +158,7 @@ export function billLines(data: ReceiptData, estimate = false): { lines: Line[];
   if (data.sacCode && data.taxId) L.push({ text: `SAC: ${data.sacCode}`, align: "center" });
   L.push({ rule: true });
 
-  const type = (orderTypeLabel[data.orderType] ?? data.orderType) + (data.tableNumber ? ` T${data.tableNumber}` : "");
+  const type = (orderTypeLabel[data.orderType] ?? data.orderType) + (data.tableNumber ? ` ${/^[0-9]+$/.test(data.tableNumber) ? "T" : ""}${data.tableNumber}` : "");
   row(isOrderRef(data.billNumber) ? `Order: ${data.billNumber.slice(5)}` : `Bill: ${data.billNumber}`, type);
   L.push({
     text: new Date(data.createdAt).toLocaleString("en-IN", {
