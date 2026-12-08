@@ -1473,7 +1473,7 @@ export function PosTerminal({
                           <button onClick={() => step(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-md border text-base" style={{ borderColor: "var(--color-line)" }} aria-label={`One less ${l.item.name}`}>
                             −
                           </button>
-                          <span className="w-5 text-center text-sm font-semibold">{l.qty}</span>
+                          <QtyField qty={l.qty} label={`Quantity of ${l.item.name}`} onSet={(n) => step(l.key, n - l.qty)} />
                           <button onClick={() => step(l.key, 1)} className="grid h-8 w-8 place-items-center rounded-md border text-base" style={{ borderColor: "var(--color-line)" }} aria-label={`One more ${l.item.name}`}>
                             +
                           </button>
@@ -3137,5 +3137,32 @@ function WinBtn({ children, tone, onClick, disabled = false, title }: { children
     >
       {children}
     </button>
+  );
+}
+
+/** The quantity of a line: tap and type a number (1–999); − and + still work. A blank or 0 goes back to the old number. */
+function QtyField({ qty, label, onSet }: { qty: number; label: string; onSet: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      aria-label={label}
+      value={text ?? String(qty)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => {
+        const v = e.target.value.replace(/\D/g, "").slice(0, 3);
+        setText(v);
+        const n = Number(v);
+        if (v !== "" && n > 0 && n !== qty) onSet(n);
+      }}
+      onBlur={() => setText(null)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="h-8 w-11 rounded-md border text-center text-sm font-semibold"
+      style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+    />
   );
 }
