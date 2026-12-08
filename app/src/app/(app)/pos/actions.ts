@@ -200,6 +200,27 @@ export async function setOrderNote(orderId: string, note: string, append = false
   return { ok: true };
 }
 
+/** Peak hour: add a temporary table (X1, X2 …) from the order screen. */
+export async function addTempTable(): Promise<{ ok: true; id: string; number: string } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_temp_table", { p_seats: 4 });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const r = (data ?? {}) as { id?: string; number?: string };
+  if (!r.id) return { ok: false, error: "The table could not be added." };
+  revalidatePath("/pos");
+  return { ok: true, id: r.id, number: r.number ?? "" };
+}
+
+/** Remove a free temporary table. */
+export async function removeTempTable(tableId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(tableId)) return { ok: false, error: "Table not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_temp_table", { p_table: tableId });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  revalidatePath("/pos");
+  return { ok: true };
+}
+
 /** The waiter who served the table, chosen on the order screen when the KOT is made. */
 export async function setOrderWaiter(orderId: string, waiterId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, error: "Bill not found." };

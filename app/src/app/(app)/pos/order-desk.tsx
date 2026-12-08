@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, useTransition, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { TableStrip } from "../floor/table-strip";
@@ -8,6 +8,7 @@ import type { FloorRow } from "@/lib/table-status";
 import { deskUrl, destinationLabel, planSwitch, selectionKey } from "@/lib/order-desk";
 import { useOnline } from "@/lib/use-online";
 import { PosTerminal, type AddTo, type KotDone } from "./pos-terminal";
+import { addTempTable, removeTempTable } from "./actions";
 import { KotPrinter } from "./kot/[orderId]/kot-printer";
 
 type TerminalBase = Omit<ComponentProps<typeof PosTerminal>, "addTo" | "lockedTable" | "inline" | "onKotDone" | "askCovers" | "onCartCount" | "deskKey" | "deskTableId" | "stashRef">;
@@ -24,7 +25,7 @@ type DeskSelectionTarget = {
   label: Parameters<typeof destinationLabel>[0];
 };
 
-export type DeskTable = { id: string; number: string; seats: number | null; waiter?: string | null; openBills: { id: string; billNumber: string; total: number }[] };
+export type DeskTable = { id: string; number: string; seats: number | null; waiter?: string | null; temp?: boolean; openBills: { id: string; billNumber: string; total: number }[] };
 
 /**
  * The single order screen (/pos): the coloured table strip on top, the menu and the new items on the left (PosTerminal), and the
@@ -171,6 +172,34 @@ export function OrderDesk({
 
   const selectedTableId = selection.kind === "table" ? selection.tableId : selection.kind === "bill" ? selection.tableId : null;
 
+  // Peak hour: add a temporary table with one tap and open it for the order; free ones can be removed again.
+  const [tempPending, startTemp] = useTransition();
+  function addTemp() {
+    if (!online) return setNotice("No internet: a table cannot be added now.");
+    startTemp(async () => {
+      let res: Awaited<ReturnType<typeof addTempTable>>;
+      try {
+        res = await addTempTable();
+      } catch {
+        return setNotice("The table could not be added. Check the internet and try again.");
+      }
+      if (!res.ok) return setNotice(res.error);
+      go(deskUrl({ kind: "table", tableId: res.id }), { key: selectionKey({ kind: "table", tableId: res.id }), runningBill: false, label: { kind: "table", number: res.number } });
+    });
+  }
+  function removeTemp(tableId: string) {
+    startTemp(async () => {
+      let res: Awaited<ReturnType<typeof removeTempTable>>;
+      try {
+        res = await removeTempTable(tableId);
+      } catch {
+        return setNotice("The table could not be removed. Try again.");
+      }
+      if (!res.ok) return setNotice(res.error);
+      router.refresh();
+    });
+  }
+
   return (
     <div>
       <div className={`no-print flex flex-wrap items-center justify-between gap-2 ${showTables ? "mb-3" : "mb-1"}`}>
@@ -219,6 +248,9 @@ export function OrderDesk({
               else go(deskUrl({ kind: "table", tableId }), { key: selectionKey({ kind: "table", tableId }), runningBill: false, label });
             }}
             counter={{ selected: false, onSelect: () => setShowTables(false) }}
+            onAddTemp={addTemp}
+            onRemoveTemp={removeTemp}
+            tempBusy={tempPending}
           />
         </div>
       )}

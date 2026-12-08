@@ -17,7 +17,7 @@ import {
 import { useFloorClock } from "./use-floor-clock";
 
 export type StripBill = { id: string; billNumber: string; total: number };
-export type StripTable = { id: string; number: string; seats: number | null; waiter?: string | null; openBills: StripBill[] };
+export type StripTable = { id: string; number: string; seats: number | null; waiter?: string | null; temp?: boolean; openBills: StripBill[] };
 
 /**
  * All tables of the outlet as coloured tiles: free, busy, open too long, kitchen waiting, reserved.
@@ -35,6 +35,9 @@ export function TableStrip({
   counter,
   refreshMs = 20_000,
   compact = false,
+  onAddTemp,
+  onRemoveTemp,
+  tempBusy = false,
 }: {
   tables: StripTable[];
   floor: FloorRow[];
@@ -48,6 +51,11 @@ export function TableStrip({
   /** Ask the server for fresh data this often (0 = never; the caller refreshes). */
   refreshMs?: number;
   compact?: boolean;
+  /** Peak hour: shows a "+ Temp table" tile that adds a temporary table. */
+  onAddTemp?: () => void;
+  /** Removes a free temporary table (listed under the tiles). */
+  onRemoveTemp?: (tableId: string) => void;
+  tempBusy?: boolean;
 }) {
   const router = useRouter();
   const elapsed = useFloorClock(floor);
@@ -114,7 +122,14 @@ export function TableStrip({
               }}
             >
               <span className="flex w-full items-start justify-between gap-1">
-                <span className="text-base font-bold leading-none">{t.number}</span>
+                <span className="text-base font-bold leading-none">
+                  {t.number}
+                  {t.temp && (
+                    <span className="ml-1 rounded px-1 align-middle text-[9px] font-bold uppercase" style={{ background: "var(--color-accent)", color: "var(--color-accent-ink)" }}>
+                      Temp
+                    </span>
+                  )}
+                </span>
                 {isSel && <SelectedMark />}
                 {st?.reservedSoon && (
                   <span className="rounded px-1 text-[10px] font-bold" style={{ background: "var(--color-accent)", color: "var(--color-accent-ink)" }} title={`Booked: ${st.reservationName ?? ""}`}>
@@ -159,7 +174,43 @@ export function TableStrip({
             </button>
           );
         })}
+        {onAddTemp && (
+          <button
+            type="button"
+            role="listitem"
+            onClick={onAddTemp}
+            disabled={tempBusy}
+            className="tap flex min-h-16 flex-col items-center justify-center rounded-xl border-2 border-dashed p-2 text-center text-sm font-bold"
+            style={{ borderColor: "var(--color-line)", color: "var(--color-ink-2)", opacity: tempBusy ? 0.6 : 1 }}
+          >
+            + Temp table
+            <span className="text-[10px] font-normal" style={{ color: "var(--color-ink-3)" }}>
+              for peak hours
+            </span>
+          </button>
+        )}
       </div>
+
+      {onRemoveTemp && tables.some((t) => t.temp && t.openBills.length === 0) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Remove free temporary tables">
+          <span style={{ color: "var(--color-ink-3)" }}>Free temp tables:</span>
+          {tables
+            .filter((t) => t.temp && t.openBills.length === 0)
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                disabled={tempBusy}
+                onClick={() => onRemoveTemp(t.id)}
+                aria-label={`Remove temporary table ${t.number}`}
+                className="rounded-md border px-2 py-1 font-semibold"
+                style={{ borderColor: "var(--color-line)", color: "var(--color-ink-2)" }}
+              >
+                {t.number} ✕
+              </button>
+            ))}
+        </div>
+      )}
 
       {selected && selected.openBills.length > 1 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Open bills on table ${selected.number}`}>

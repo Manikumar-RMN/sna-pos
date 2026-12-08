@@ -1610,6 +1610,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_kiosk: boolean
+          is_temporary: boolean
           kiosk_user_id: string | null
           qr_token: string | null
           restaurant_id: string
@@ -1625,6 +1626,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_kiosk?: boolean
+          is_temporary?: boolean
           kiosk_user_id?: string | null
           qr_token?: string | null
           restaurant_id: string
@@ -1640,6 +1642,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_kiosk?: boolean
+          is_temporary?: boolean
           kiosk_user_id?: string | null
           qr_token?: string | null
           restaurant_id?: string
@@ -9013,6 +9016,14 @@ export type Database = {
       }
       set_order_note: {
         Args: { p_append?: boolean; p_note: string; p_order_id: string }
+        Returns: Json
+      }
+      add_temp_table: {
+        Args: { p_seats?: number }
+        Returns: Json
+      }
+      remove_temp_table: {
+        Args: { p_table: string }
         Returns: Json
       }
       set_order_waiter: {

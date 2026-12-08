@@ -63,7 +63,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         settings: bs.data,
         data: bs.data?.shifts_enabled ? (await supabase.from("shifts").select("id").eq("status", "open").limit(1).maybeSingle()).data : { id: "auto" },
       })),
-    supabase.from("dining_tables").select("id, table_number, seats").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
+    supabase.from("dining_tables").select("id, table_number, seats, is_temporary").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
     supabase
       .from("orders")
       .select("id, bill_number, dining_table_id, grand_total")
@@ -233,7 +233,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       <OrderDesk
         terminal={terminalProps}
         currency={user.currency_code}
-        tables={sortedTables.map((t) => ({ id: t.id, number: t.table_number, seats: t.seats ?? null, openBills: openByTable.get(t.id) ?? [] }))}
+        tables={sortedTables.map((t) => ({ id: t.id, number: t.table_number, seats: t.seats ?? null, temp: t.is_temporary, openBills: openByTable.get(t.id) ?? [] }))}
         floor={floor}
         showStrip={dineIn && sortedTables.length > 0}
         selection={selection}
