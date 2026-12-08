@@ -1439,7 +1439,7 @@ export function PosTerminal({
                       onClick={tableOrder ? () => setPickedLine((k) => (k === l.key ? null : l.key)) : undefined}
                       title={tableOrder ? "Tap to choose this line for the special instruction" : undefined}
                     >
-                      <div className="truncate text-sm font-medium">{l.item.name}</div>
+                      <div className="line-clamp-2 break-words text-sm font-medium leading-tight" title={l.item.name}>{l.item.name}</div>
                       {l.options.length > 0 && (
                         <div className="truncate text-[11px]" style={{ color: "var(--color-ink-2)" }}>
                           {l.options.map((o) => o.name).join(", ")}
