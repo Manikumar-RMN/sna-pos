@@ -3132,7 +3132,7 @@ function WinBtn({ children, tone, onClick, disabled = false, title }: { children
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="min-h-11 min-w-[72px] shrink-0 rounded-lg px-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-40"
+      className="min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg px-1 text-xs font-bold leading-tight text-white shadow-sm disabled:opacity-40 sm:min-w-[72px] sm:flex-none sm:shrink-0 sm:px-3.5 sm:text-sm"
       style={{ background: tone }}
     >
       {children}

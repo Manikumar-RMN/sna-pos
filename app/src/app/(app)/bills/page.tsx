@@ -129,7 +129,43 @@ export default async function BillsPage({
           No bills {show === "all" ? "" : show + " "}on this day.
         </div>
       ) : (
-        <div className="card overflow-x-auto">
+        <>
+        {/* Phone: one row per bill with the total and status in view. */}
+        <ul className="card divide-y md:hidden" style={{ borderColor: "var(--color-line)" }}>
+          {rows.map((o) => {
+            const st = o.merged_into ? { label: "Merged", bg: "var(--color-ground)", fg: "var(--color-ink-3)" } : stateStyle[billState(o.status, o.payment_status)];
+            const where = [orderTypeLabel[o.order_type] ?? o.order_type, o.dining_table_id && tableNo.get(o.dining_table_id) ? tableShort(tableNo.get(o.dining_table_id)) : null, paidWith.get(o.id) || null]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li key={o.id} style={{ borderColor: "var(--color-line)" }}>
+                <Link href={`/bills/${o.id}`} className="flex items-center gap-3 px-4 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold" style={{ color: "var(--color-brand)" }}>
+                      {o.bill_number}
+                    </span>
+                    <span className="block truncate text-xs" style={{ color: "var(--color-ink-3)" }}>
+                      {timeOnly(o.created_at, tz)} · {where}
+                      {o.token_no != null || o.guest_name ? ` · ${[o.token_no != null ? `Token ${o.token_no}` : null, o.guest_name].filter(Boolean).join(" · ")}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span
+                      className="block text-sm font-semibold tabular-nums"
+                      style={o.status === "voided" ? { textDecoration: "line-through", color: "var(--color-ink-3)" } : undefined}
+                    >
+                      {money(o.grand_total, user.currency_code)}
+                    </span>
+                    <span className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: st.bg, color: st.fg }}>
+                      {st.label}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="card hidden overflow-x-auto md:block">
           <table className="w-full whitespace-nowrap text-sm">
             <thead>
               <tr style={{ color: "var(--color-ink-3)" }}>
@@ -179,6 +215,7 @@ export default async function BillsPage({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

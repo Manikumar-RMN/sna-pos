@@ -148,8 +148,8 @@ export function Captain({
                 className="tap card flex min-h-24 flex-col items-start justify-between p-3 text-left"
                 style={{ ...tint, borderWidth: 2 }}
               >
-                <span className="flex w-full items-start justify-between gap-1">
-                  <span className="text-lg font-bold">
+                <span className="flex w-full flex-wrap items-start justify-between gap-1">
+                  <span className="text-lg font-bold leading-tight">
                     {t.number}
                     {t.temp && (
                       <span className="ml-1 rounded px-1 align-middle text-[9px] font-bold uppercase" style={{ background: "var(--color-accent)", color: "var(--color-accent-ink)" }}>
@@ -158,7 +158,7 @@ export function Captain({
                     )}
                   </span>
                   {state !== "free" && state !== "busy" && (
-                    <span className="rounded px-1 text-[10px] font-bold" style={{ background: "var(--color-surface)", color: "var(--color-ink-2)" }}>
+                    <span className="rounded px-1 text-[10px] font-bold leading-4" style={{ background: "var(--color-surface)", color: "var(--color-ink-2)" }}>
                       {STATE_LABEL[state]}
                     </span>
                   )}
@@ -171,7 +171,7 @@ export function Captain({
                 {state === "reserved" ? (
                   <span className="text-[11px] leading-tight" style={{ color: tint.color ?? "var(--color-ink-2)" }}>
                     {st?.reservationName ?? "Booked"}
-                    {st?.reservationParty ? ` · ${st.reservationParty} guests` : ""}
+                    {st?.reservationParty ? ` · ${st.reservationParty} guest${st.reservationParty === 1 ? "" : "s"}` : ""}
                     <br />
                     {st?.note}
                   </span>
@@ -179,7 +179,7 @@ export function Captain({
                   <span className="text-[11px] leading-tight" style={{ color: tint.color ?? "var(--color-ink-2)" }}>
                     {m(total)}
                     <br />
-                    {minutesSince(oldest.since)} min{oldest.covers ? ` · ${oldest.covers} guests` : ""}
+                    {minutesSince(oldest.since)} min{oldest.covers ? ` · ${oldest.covers} guest${oldest.covers === 1 ? "" : "s"}` : ""}
                     {t.bills.length > 1 ? ` · ${t.bills.length} bills` : ""}
                     {st && st.kotWaiting > 0 ? ` · ${st.kotWaiting} KOT waiting` : ""}
                   </span>
@@ -327,7 +327,7 @@ function TempSheet({ onCancel, onAdded }: { onCancel: () => void; onAdded: (t: C
             Cancel
           </button>
           <button className="btn btn-primary" style={{ flex: 1 }} disabled={pending} onClick={add}>
-            {pending ? "Adding…" : covers ? `Add table · ${covers} guests` : "Add table"}
+            {pending ? "Adding…" : covers ? `Add table · ${covers} guest${covers === 1 ? "" : "s"}` : "Add table"}
           </button>
         </div>
       </div>
@@ -379,7 +379,7 @@ function StartSheet({ table, currency, onCancel, onPick }: { table: CaptainTable
             Cancel
           </button>
           <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => onPick({ table, billId: null, billNumber: null, covers })}>
-            {covers ? `Start order · ${covers} guests` : "Start order"}
+            {covers ? `Start order · ${covers} guest${covers === 1 ? "" : "s"}` : "Start order"}
           </button>
         </div>
       </div>
@@ -529,7 +529,7 @@ function OrderView({
           <div className="font-bold">Table {target.table.number}</div>
           <div className="truncate text-[11px]" style={{ color: "var(--color-ink-3)" }}>
             {target.billId ? `Adding to ${billRefLc(target.billNumber)}` : "New order"}
-            {target.covers ? ` · ${target.covers} guests` : ""}
+            {target.covers ? ` · ${target.covers} guest${target.covers === 1 ? "" : "s"}` : ""}
           </div>
         </div>
         {target.billId && (
