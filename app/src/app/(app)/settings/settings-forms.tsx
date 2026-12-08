@@ -6,6 +6,7 @@ import {
   addTable,
   addTables,
   removeTable,
+  setTableWaiter,
   savePackingCharge,
   saveSettings,
   saveTaxGroup,
@@ -661,7 +662,7 @@ function GroupEditor({
 
 /* ------------------------------------------------------ tables + payments */
 
-export function TablesForm({ tables, canEdit }: { tables: { id: string; number: string; seats: number; busy: boolean }[]; canEdit: boolean }) {
+export function TablesForm({ tables, waiters, canEdit }: { tables: { id: string; number: string; seats: number; busy: boolean; waiterId: string }[]; waiters: { id: string; name: string }[]; canEdit: boolean }) {
   const [num, setNum] = useState("");
   const [seats, setSeats] = useState("4");
   const [many, setMany] = useState(false);
@@ -689,6 +690,21 @@ export function TablesForm({ tables, canEdit }: { tables: { id: string; number: 
           <span key={t.id} className="flex max-w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-1.5 text-sm" style={{ borderColor: t.busy ? "var(--color-warn)" : "var(--color-line)" }}>
             <b>{/^[0-9]+$/.test(t.number) ? `T${t.number}` : t.number}</b>
             <span style={{ color: "var(--color-ink-3)" }}>{t.seats} seats</span>
+            {waiters.length > 0 && (
+              <select
+                aria-label={`Waiter for table ${t.number}`}
+                className="rounded-md border px-1 py-0.5 text-xs"
+                style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}
+                defaultValue={t.waiterId}
+                disabled={!canEdit || pending}
+                onChange={(e) => run(() => setTableWaiter(t.id, e.target.value))}
+              >
+                <option value="">No waiter</option>
+                {waiters.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+            )}
             {canEdit && (
               <ConfirmButton
                 className="text-xs font-semibold"

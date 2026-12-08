@@ -12,7 +12,7 @@ export default async function TableSettings() {
   if (!can(user, "settings.manage") && !can(user, "tax.manage")) return <NoAccess />;
   const supabase = await createClient();
   const [{ data: tables }, { data: openTabs }] = await Promise.all([
-    supabase.from("dining_tables").select("id, table_number, seats").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
+    supabase.from("dining_tables").select("id, table_number, seats, waiter_id").eq("is_active", true).eq("is_kiosk", false).order("table_number"),
     supabase.from("orders").select("dining_table_id").in("payment_status", ["unpaid", "partial"]).neq("status", "voided").not("dining_table_id", "is", null),
   ]);
   const busy = new Set((openTabs ?? []).map((o) => o.dining_table_id));
@@ -24,6 +24,7 @@ export default async function TableSettings() {
         (u) => ({ id: u.id, name: u.full_name }),
       )
     : [];
+  const waiters = ((await supabase.from("users").select("id, full_name").eq("is_active", true).is("deleted_at", null).order("full_name")).data ?? []).map((u) => ({ id: u.id, name: u.full_name }));
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 
@@ -37,7 +38,8 @@ export default async function TableSettings() {
       )}
       <TablesForm
         canEdit={can(user, "settings.manage")}
-        tables={[...(tables ?? [])].sort(byTableNumber).map((t) => ({ id: t.id, number: t.table_number, seats: t.seats, busy: busy.has(t.id) }))}
+        waiters={waiters}
+        tables={[...(tables ?? [])].sort(byTableNumber).map((t) => ({ id: t.id, number: t.table_number, seats: t.seats, busy: busy.has(t.id), waiterId: t.waiter_id ?? "" }))}
       />
       {showKiosks && <Kiosks kiosks={kiosks} origin={origin} staff={staff} />}
     </div>

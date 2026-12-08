@@ -17,7 +17,7 @@ import {
 import { useFloorClock } from "./use-floor-clock";
 
 export type StripBill = { id: string; billNumber: string; total: number };
-export type StripTable = { id: string; number: string; seats: number | null; openBills: StripBill[] };
+export type StripTable = { id: string; number: string; seats: number | null; waiter?: string | null; openBills: StripBill[] };
 
 /**
  * All tables of the outlet as coloured tiles: free, busy, open too long, kitchen waiting, reserved.
@@ -143,6 +143,11 @@ export function TableStrip({
                   </>
                 )}
               </span>
+              {t.waiter && (
+                <span className="mt-0.5 block max-w-full truncate text-[10px] font-semibold leading-tight" style={{ color: style.color ?? "var(--color-ink-2)", opacity: 0.85 }} title={`Waiter: ${t.waiter}`}>
+                  👤 {t.waiter}
+                </span>
+              )}
               {state !== "free" && state !== "reserved" && st && (
                 <span aria-hidden className="mt-1 block h-1 w-full rounded-full" style={{ background: "rgba(255,255,255,.35)" }}>
                   <span

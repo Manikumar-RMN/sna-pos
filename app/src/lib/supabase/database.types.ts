@@ -1616,6 +1616,7 @@ export type Database = {
           seats: number
           status: string
           table_number: string
+          waiter_id: string | null
           updated_at: string
         }
         Insert: {
@@ -1630,6 +1631,7 @@ export type Database = {
           seats?: number
           status?: string
           table_number: string
+          waiter_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1644,6 +1646,7 @@ export type Database = {
           seats?: number
           status?: string
           table_number?: string
+          waiter_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -9002,6 +9005,10 @@ export type Database = {
       }
       customer_occasions: {
         Args: { p_days?: number }
+        Returns: Json
+      }
+      set_table_waiter: {
+        Args: { p_table: string; p_waiter: string }
         Returns: Json
       }
       set_order_note: {

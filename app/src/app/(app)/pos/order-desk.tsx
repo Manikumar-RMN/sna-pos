@@ -24,7 +24,7 @@ type DeskSelectionTarget = {
   label: Parameters<typeof destinationLabel>[0];
 };
 
-export type DeskTable = { id: string; number: string; seats: number | null; openBills: { id: string; billNumber: string; total: number }[] };
+export type DeskTable = { id: string; number: string; seats: number | null; waiter?: string | null; openBills: { id: string; billNumber: string; total: number }[] };
 
 /**
  * The single order screen (/pos): the coloured table strip on top, the menu and the new items on the left (PosTerminal), and the

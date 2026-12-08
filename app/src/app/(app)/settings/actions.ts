@@ -199,6 +199,18 @@ export async function addTables(prefix: string, from: number, to: number, seats:
   );
 }
 
+/** Chooses the waiter responsible for a table ("" clears it). Bills opened on the table, and its open bills, are credited to that waiter. */
+export async function setTableWaiter(tableId: string, waiterId: string): Promise<Result> {
+  const user = await getCurrentUser();
+  if (!user || !can(user, "settings.manage")) return { ok: false, error: "Only an owner can change tables." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_table_waiter", { p_table: tableId, p_waiter: (waiterId || null) as string });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const r = (data ?? {}) as { table?: string; waiter?: string | null; open_bills_moved?: number };
+  const moved = r.open_bills_moved ? ` ${r.open_bills_moved} open bill${r.open_bills_moved === 1 ? "" : "s"} moved to ${r.waiter}.` : "";
+  return done(r.waiter ? `Table ${r.table}: waiter is ${r.waiter}.${moved}` : `Table ${r.table}: no waiter assigned.`);
+}
+
 export async function removeTable(id: string): Promise<Result> {
   const supabase = await createClient();
   const { count } = await supabase
