@@ -99,7 +99,7 @@ export default async function WelcomeGuide({ searchParams }: { searchParams: Pro
         </Link>
       </div>
 
-      <nav aria-label="Setup steps" className="mb-4 overflow-x-auto">
+      <nav aria-label="Setup steps" className="relative mb-4 overflow-x-auto">
         <ol className="flex min-w-max gap-2">
           {ORDER.map((k, i) => {
             const s = steps[k];

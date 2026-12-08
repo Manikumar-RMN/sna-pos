@@ -599,3 +599,10 @@ h2,
 @media (min-width: 640px) {
   body.pos-full [data-shell="side"] { display: none !important; }
 }
+
+/* A phone page never scrolls sideways: anything wider (a stray hidden label, a long code) is clipped, not scrollable.
+   clip (not hidden) keeps sticky headers working. Wide tables keep their own overflow-x-auto boxes. */
+html,
+body {
+  overflow-x: clip;
+}
