@@ -7,7 +7,7 @@ import { money, billRefLc } from "@/lib/format";
 import { STATE_LABEL, STATE_ORDER, STATE_STYLE, classifyTable, type FloorRow, type TableState } from "@/lib/table-status";
 import { useFloorClock } from "../floor/use-floor-clock";
 import { DishName, Dual } from "../lang";
-import { addTempTable, addToBill, placeOrder, setOrderNote, setOrderWaiter, type CartItem } from "../pos/actions";
+import { addTempTable, removeTempTable, addToBill, placeOrder, setOrderNote, setOrderWaiter, type CartItem } from "../pos/actions";
 import { KotSheet } from "./kot-sheet";
 import { ReadyAlerts } from "./ready-alerts";
 import { OptionPicker, SizePicker, WeightPicker, qtyText, type ChosenOption, type MenuItem } from "../pos/pos-terminal";
@@ -50,6 +50,21 @@ export function Captain({
 }) {
   const router = useRouter();
   const [addingTemp, setAddingTemp] = useState(false);
+  const [tempNote, setTempNote] = useState<string | null>(null);
+  const [tempPending, startTemp] = useTransition();
+  /** Removes a free temporary table (the database refuses while it has an unpaid bill). */
+  function dropTemp(t: CaptainTable, quiet = false) {
+    startTemp(async () => {
+      try {
+        const r = await removeTempTable(t.id);
+        if (!r.ok && !quiet) setTempNote(r.error);
+        else if (r.ok && !quiet) setTempNote(`Table ${t.number} removed.`);
+      } catch {
+        if (!quiet) setTempNote("The table could not be removed. Try again.");
+      }
+      router.refresh();
+    });
+  }
   const [target, setTarget] = useState<Target | null>(null);
   const [asking, setAsking] = useState<CaptainTable | null>(null); // free table: how many guests / which bill
   const [done, setDone] = useState<string | null>(null);
@@ -74,7 +89,11 @@ export function Captain({
         allowHold={allowHold}
         waiters={waiters}
         meId={meId}
-        onBack={() => setTarget(null)}
+        onBack={() => {
+          // A temporary table opened for an order that was never sent is removed again, so it does not linger.
+          if (target.table.temp && !target.billId && target.table.bills.length === 0) dropTemp(target.table, true);
+          setTarget(null);
+        }}
         onSent={(text) => {
           setTarget(null);
           setDone(text);
@@ -187,6 +206,34 @@ export function Captain({
             </span>
           </button>
         </div>
+      )}
+      {tables.some((t) => t.temp && t.bills.length === 0) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Remove free temporary tables">
+          <span style={{ color: "var(--color-ink-3)" }}>Free temp tables:</span>
+          {tables
+            .filter((t) => t.temp && t.bills.length === 0)
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                disabled={tempPending}
+                onClick={() => {
+                  setTempNote(null);
+                  dropTemp(t);
+                }}
+                aria-label={`Remove temporary table ${t.number}`}
+                className="rounded-md border px-2.5 py-1.5 font-semibold"
+                style={{ borderColor: "var(--color-line)", color: "var(--color-ink-2)" }}
+              >
+                {t.number} ✕
+              </button>
+            ))}
+        </div>
+      )}
+      {tempNote && (
+        <p className="mt-2 text-xs font-semibold" role="status" style={{ color: "var(--color-ink-2)" }}>
+          {tempNote}
+        </p>
       )}
       {addingTemp && (
         <TempSheet

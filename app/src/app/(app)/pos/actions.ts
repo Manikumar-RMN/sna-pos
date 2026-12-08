@@ -220,6 +220,7 @@ export async function removeTempTable(tableId: string): Promise<{ ok: true } | {
   const { error } = await supabase.rpc("remove_temp_table", { p_table: tableId });
   if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/pos");
+  revalidatePath("/captain");
   return { ok: true };
 }
 
