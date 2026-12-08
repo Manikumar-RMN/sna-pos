@@ -302,7 +302,7 @@ export function PosTerminal({
   packing?: PackingRule | null;
   /** Active staff the cashier can choose as the waiter of a table order. */
   waiters?: { id: string; name: string }[];
-  /** Professional: hold items for the next course. */
+  /** Professional: "Serve later" — keep items off the kitchen ticket until the guest is ready. */
   allowHold?: boolean;
   /** Add-on: a second screen facing the guest shows the order and total. Value = restaurant name. */
   customerDisplay?: string | null;
@@ -1530,9 +1530,9 @@ export function PosTerminal({
                           aria-pressed={!!l.hold}
                           style={l.hold ? { background: "var(--color-warn-soft)", color: "var(--color-warn)" } : { color: "var(--color-ink-3)" }}
                           onClick={() => toggleHold(l.key)}
-                          title="Hold for the next course; send it to the kitchen from the bill later"
+                          title="Serve later: keep this item off the kitchen ticket now; send it from the bill when the guest is ready"
                         >
-                          {l.hold ? "Held — next course" : <Dual text="Hold" />}
+                          {l.hold ? "Serve later ✓" : <Dual text="Serve later" />}
                         </button>
                       )}
                     </div>

@@ -20,7 +20,7 @@ export type CaptainTable = {
   floor?: FloorRow | null;
   bills: { id: string; billNumber: string; total: number; since: string; covers: number | null }[];
 };
-type Line = { key: string; item: MenuItem; options: ChosenOption[]; qty: number; note: string };
+type Line = { key: string; item: MenuItem; options: ChosenOption[]; qty: number; note: string; hold?: boolean };
 type Target = { table: CaptainTable; billId: string | null; billNumber: string | null; covers: number | null };
 
 const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -31,11 +31,14 @@ export function Captain({
   tables,
   menu,
   categoryParents,
+  allowHold = false,
 }: {
   currency: string;
   tables: CaptainTable[];
   menu: MenuItem[];
   categoryParents: Record<string, { id: string; name: string }>;
+  /** Professional: "Serve later" on each item. */
+  allowHold?: boolean;
 }) {
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
@@ -59,6 +62,7 @@ export function Captain({
         menu={menu}
         currency={currency}
         categoryParents={categoryParents}
+        allowHold={allowHold}
         onBack={() => setTarget(null)}
         onSent={(text) => {
           setTarget(null);
@@ -238,6 +242,7 @@ function OrderView({
   menu,
   currency,
   categoryParents,
+  allowHold,
   onBack,
   onSent,
 }: {
@@ -245,6 +250,7 @@ function OrderView({
   menu: MenuItem[];
   currency: string;
   categoryParents: Record<string, { id: string; name: string }>;
+  allowHold: boolean;
   onBack: () => void;
   onSent: (text: string) => void;
 }) {
@@ -288,7 +294,7 @@ function OrderView({
   function add(item: MenuItem, options: ChosenOption[]) {
     const key = `${item.id}|${options.map((o) => o.id).sort().join(",")}`;
     setCart((c) => {
-      const same = c.find((l) => l.key === key && !l.note);
+      const same = c.find((l) => l.key === key && !l.note && !l.hold);
       if (same) return c.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l));
       return [...c, { key, item, options, qty: 1, note: "" }];
     });
@@ -309,12 +315,15 @@ function OrderView({
   function send() {
     if (!cart.length) return;
     setError(null);
-    const items: CartItem[] = cart.map((l) => ({ product_id: l.item.id, qty: l.qty, options: l.options.map((o) => o.id), note: l.note.trim() || undefined }));
+    const laterCount = allowHold ? cart.filter((l) => l.hold).reduce((s, l) => s + (l.item.byWeight ? 1 : l.qty), 0) : 0;
+    const laterNote = laterCount > 0 ? ` ${laterCount} item${laterCount === 1 ? "" : "s"} marked Serve later: send from the bill when the guest is ready.` : "";
+    const sentText = count - laterCount > 0 ? `Sent to the kitchen: ${count - laterCount} item${count - laterCount === 1 ? "" : "s"}` : "Saved, nothing sent to the kitchen yet";
+    const items: CartItem[] = cart.map((l) => ({ product_id: l.item.id, qty: l.qty, options: l.options.map((o) => o.id), note: l.note.trim() || undefined, ...(allowHold && l.hold ? { hold: true } : {}) }));
     start(async () => {
       if (target.billId) {
         const r = await addToBill(target.billId, items, ref.current);
         if (!r.ok) return setError(r.error);
-        onSent(`Sent to the kitchen: ${count} item${count === 1 ? "" : "s"} for table ${target.table.number} (${billRefLc(target.billNumber)}).`);
+        onSent(`${sentText} for table ${target.table.number} (${billRefLc(target.billNumber)}).${laterNote}`);
       } else {
         const r = await placeOrder({
           items,
@@ -331,7 +340,7 @@ function OrderView({
           covers: target.covers,
         });
         if (!r.ok) return setError(r.error);
-        onSent(`Sent to the kitchen: table ${target.table.number}, ${billRefLc(r.billNumber)}.`);
+        onSent(`${laterCount >= count ? "Saved" : "Sent to the kitchen"}: table ${target.table.number}, ${billRefLc(r.billNumber)}.${laterNote}`);
       }
     });
   }
@@ -478,6 +487,17 @@ function OrderView({
                     value={l.note}
                     onChange={(e) => setCart((c) => c.map((x) => (x === l ? { ...x, note: e.target.value } : x)))}
                   />
+                  {allowHold && (
+                    <button
+                      type="button"
+                      className="btn mt-2 w-full text-xs"
+                      style={l.hold ? { minHeight: 36, background: "var(--color-warn-soft)", color: "var(--color-warn)", borderColor: "var(--color-warn)" } : { minHeight: 36 }}
+                      aria-pressed={!!l.hold}
+                      onClick={() => setCart((c) => c.map((x) => (x === l ? { ...x, hold: !x.hold } : x)))}
+                    >
+                      {l.hold ? "Serve later ✓ — kept off the kitchen ticket" : "Serve later (send to kitchen when guest is ready)"}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

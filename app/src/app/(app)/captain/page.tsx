@@ -1,4 +1,4 @@
-import { can, requireUser } from "@/lib/auth";
+import { can, has, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { byTableNumber } from "@/lib/table-order";
 import { OpenShiftForm } from "../shift/shift-panel";
@@ -63,6 +63,7 @@ export default async function CaptainPage() {
       tables={list}
       menu={items.filter((x) => x.id !== bs?.packing_product_id)}
       categoryParents={parents}
+      allowHold={has(user, "courses")}
     />
   );
 }
