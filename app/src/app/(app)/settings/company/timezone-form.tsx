@@ -45,7 +45,7 @@ export function TimezoneForm({ current, canEdit }: { current: string; canEdit: b
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="block min-w-[16rem] flex-1">
+        <label className="block min-w-[min(16rem,100%)] flex-1">
           <span className="mb-1.5 block text-sm font-semibold">Your time zone</span>
           <select className="field" value={tz} disabled={!canEdit || pending} onChange={(e) => { setTz(e.target.value); setMsg(null); }}>
             {!zones.common.includes(tz) && !zones.rest.includes(tz) && <option value={tz}>{tz}</option>}

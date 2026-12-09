@@ -180,7 +180,7 @@ export function SecurityEditor({ isOwner, groups, roles }: { isOwner: boolean; g
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-end gap-3">
-              <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-sm font-bold">
+              <label className="flex min-w-[min(220px,100%)] flex-1 flex-col gap-1.5 text-sm font-bold">
                 Profile name
                 <input
                   className="field"
@@ -217,7 +217,7 @@ export function SecurityEditor({ isOwner, groups, roles }: { isOwner: boolean; g
 
             {!creating && isOwner && !locked && selected && (
               <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border p-3" style={{ borderColor: "var(--color-line)" }}>
-                <label className="flex min-w-[200px] flex-col gap-1.5 text-sm font-bold">
+                <label className="flex min-w-[min(200px,100%)] max-w-full flex-col gap-1.5 text-sm font-bold">
                   Copy rights from…
                   <select className="field" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} disabled={dirty || pending}>
                     <option value="">Choose a profile</option>
@@ -291,7 +291,7 @@ export function SecurityEditor({ isOwner, groups, roles }: { isOwner: boolean; g
               {groups.map((g) => {
                 const allOn = g.rights.every((r) => shownRights.has(r.key));
                 return (
-                  <fieldset key={g.name} className="rounded-2xl border p-3.5" style={{ borderColor: "var(--color-line)", background: "var(--color-surface-2)" }}>
+                  <fieldset key={g.name} className="min-w-0 rounded-2xl border p-3.5" style={{ borderColor: "var(--color-line)", background: "var(--color-surface-2)" }}>
                     <legend className="sr-only">{g.name}</legend>
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--color-ink-3)" }}>

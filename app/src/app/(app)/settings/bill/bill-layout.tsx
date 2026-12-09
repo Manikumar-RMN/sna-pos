@@ -391,14 +391,14 @@ function Choice<T extends string>({
   return (
     <div>
       <div className="mb-1 text-xs font-semibold">{label}</div>
-      <div role="group" aria-label={label} className="flex w-fit overflow-hidden rounded-lg border" style={{ borderColor: "var(--color-line)" }}>
+      <div role="group" aria-label={label} className="flex w-full max-w-xs overflow-hidden rounded-lg border" style={{ borderColor: "var(--color-line)" }}>
         {options.map((o) => (
           <button
             key={o.value}
             type="button"
             aria-pressed={value === o.value}
             onClick={() => onChange(o.value)}
-            className="min-h-11 px-4 text-sm font-semibold"
+            className="min-h-11 flex-1 whitespace-nowrap px-2 text-sm font-semibold"
             style={{ background: value === o.value ? "var(--color-brand)" : "transparent", color: value === o.value ? "#fff" : "var(--color-ink-2)" }}
           >
             {o.label}
