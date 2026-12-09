@@ -34,35 +34,37 @@ export function Brands({ brands, categories, canEdit }: { brands: Brand[]; categ
             several stalls at one counter (food court).
           </p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead style={{ color: "var(--color-ink-3)" }}>
-              <tr>
-                <th className="py-1">Name</th>
-                <th className="py-1">Commission</th>
-                <th className="hidden py-1 sm:table-cell">GSTIN</th>
-                <th className="py-1" />
-              </tr>
-            </thead>
-            <tbody>
-              {brands.map((b) => (
-                <tr key={b.id} className="border-t" style={{ borderColor: "var(--color-line)" }}>
-                  <td className="py-2">
-                    {b.name}
-                    {!b.is_active && <span className="ml-2 text-xs" style={{ color: "var(--color-ink-3)" }}>(off)</span>}
-                  </td>
-                  <td className="py-2 tabular-nums">{Number(b.commission_percent)}%</td>
-                  <td className="hidden py-2 sm:table-cell">{b.gstin ?? "—"}</td>
-                  <td className="py-2 text-right">
-                    {canEdit && (
-                      <button className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style={{ borderColor: "var(--color-line)" }} onClick={() => { setError(null); edit(b); }}>
-                        Edit
-                      </button>
-                    )}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead style={{ color: "var(--color-ink-3)" }}>
+                <tr>
+                  <th className="py-1">Name</th>
+                  <th className="py-1">Commission</th>
+                  <th className="hidden py-1 sm:table-cell">GSTIN</th>
+                  <th className="py-1" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {brands.map((b) => (
+                  <tr key={b.id} className="border-t" style={{ borderColor: "var(--color-line)" }}>
+                    <td className="py-2">
+                      {b.name}
+                      {!b.is_active && <span className="ml-2 text-xs" style={{ color: "var(--color-ink-3)" }}>(off)</span>}
+                    </td>
+                    <td className="py-2 tabular-nums">{Number(b.commission_percent)}%</td>
+                    <td className="hidden py-2 sm:table-cell">{b.gstin ?? "—"}</td>
+                    <td className="py-2 text-right">
+                      {canEdit && (
+                        <button className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style={{ borderColor: "var(--color-line)" }} onClick={() => { setError(null); edit(b); }}>
+                          Edit
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {form && (

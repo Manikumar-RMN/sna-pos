@@ -116,7 +116,7 @@ export function BusinessForm({ initial, canEdit, taxIdLabel, taxIdHint, part }: 
   return (
     <section className="card p-5">
       <h2 className="text-base font-bold">{company ? "Business and address" : "Bill details"}</h2>
-      <fieldset disabled={!canEdit} className="mt-4 grid gap-3 sm:grid-cols-2">
+      <fieldset disabled={!canEdit} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
         {company && (
 <>
         <Field label="Registered business name">
@@ -382,7 +382,7 @@ export function TokensForm({ initial, canEdit }: { initial: string; canEdit: boo
       <p className="mt-1 text-xs" style={{ color: "var(--color-ink-3)" }}>
         Tokens start again from 1 every business day and print large on the bill and the kitchen ticket.
       </p>
-      <fieldset disabled={!canEdit} className="mt-4 grid gap-2 sm:grid-cols-3">
+      <fieldset disabled={!canEdit} className="mt-4 grid min-w-0 gap-2 sm:grid-cols-3">
         <legend className="sr-only">Give a token number to</legend>
         {TOKEN_CHOICES.map((t) => {
           const on = v === t.key;

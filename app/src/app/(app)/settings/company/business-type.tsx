@@ -20,7 +20,7 @@ export function BusinessTypeCard({ initial, canEdit }: { initial: string; canEdi
         SNA POS works for every kind of food business. The type sets sensible starting settings — which kinds of bill the billing screen
         offers, which one it starts on, and token numbers. You can change each of them afterwards.
       </p>
-      <fieldset disabled={!canEdit} className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <fieldset disabled={!canEdit} className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <legend className="sr-only">Type of business</legend>
         {BUSINESS_TYPES.map((t) => {
           const on = type === t.key;
