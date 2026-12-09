@@ -287,14 +287,14 @@ export function SecurityEditor({ isOwner, groups, roles }: { isOwner: boolean; g
               </p>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
               {groups.map((g) => {
                 const allOn = g.rights.every((r) => shownRights.has(r.key));
                 return (
                   <fieldset key={g.name} className="min-w-0 rounded-2xl border p-3.5" style={{ borderColor: "var(--color-line)", background: "var(--color-surface-2)" }}>
                     <legend className="sr-only">{g.name}</legend>
-                    <div className="mb-1 flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--color-ink-3)" }}>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2">
+                      <span className="min-w-0 break-words text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--color-ink-3)" }}>
                         {g.name}
                       </span>
                       {!readOnly && (
@@ -319,7 +319,7 @@ export function SecurityEditor({ isOwner, groups, roles }: { isOwner: boolean; g
                               </svg>
                             )}
                           </span>
-                          <span className="flex flex-col">
+                          <span className="flex min-w-0 flex-col break-words">
                             {r.label}
                             {r.hint && (
                               <span className="text-xs font-medium" style={{ color: "var(--color-ink-3)" }}>
