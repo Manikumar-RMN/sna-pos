@@ -185,7 +185,8 @@ export async function fireHeld(orderId: string): Promise<ActionResult> {
   const { data, error } = await supabase.rpc("fire_held_items", { p_order_id: orderId });
   if (error) return { ok: false, error: friendlyDbError(error) };
   refresh(orderId);
-  return { ok: true, message: `${(data as { sent?: number } | null)?.sent ?? 0} serve-later item(s) sent to the kitchen.` };
+  const sent = (data as { sent?: number } | null)?.sent ?? 0;
+  return { ok: true, message: `${sent} serve-later item${sent === 1 ? "" : "s"} sent to the kitchen.` };
 }
 
 export async function cancelItem(input: { orderId: string; itemId: string; qty: number; reason: string }): Promise<ActionResult> {

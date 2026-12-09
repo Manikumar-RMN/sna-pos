@@ -606,3 +606,11 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* A strip that still scrolls by swipe or trackpad, without a thick scrollbar under it (phone/tablet menu). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

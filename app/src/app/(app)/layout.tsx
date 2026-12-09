@@ -110,7 +110,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         {outlets && <OutletSwitcher info={outlets} onGreen={onGreen} />}
         <Link
           href="/account/password"
-          className="hidden text-xs font-semibold sm:inline"
+          className="hidden whitespace-nowrap text-xs font-semibold sm:inline"
           style={{ color: onGreen ? "rgba(255,255,255,0.8)" : "var(--color-ink-3)" }}
         >
           Change password
@@ -118,7 +118,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         <form action={signOut}>
           <button
             type="submit"
-            className="min-h-11 rounded-xl border px-3.5 text-xs font-bold"
+            className="min-h-11 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold"
             style={
               onGreen
                 ? { borderColor: "rgba(255,255,255,0.3)", color: "#fff" }
@@ -180,14 +180,15 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
         {/* Tablet and desktop: restaurant name and who is signed in */}
         <header className="hidden items-center gap-3 px-1 pb-1 pt-1 md:flex">
-          <div className="leading-tight">
-            <div className="font-display text-xl font-bold">{user.trading_name}</div>
-            <div className="text-[13px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
+          {/* The name keeps one line (cut with … if the window is narrow); the right side wraps instead of squeezing words. */}
+          <div className="min-w-[8rem] shrink leading-tight">
+            <div className="truncate whitespace-nowrap font-display text-xl font-bold">{user.trading_name}</div>
+            <div className="truncate whitespace-nowrap text-[13px] font-semibold" style={{ color: "var(--color-ink-3)" }}>
               {user.full_name} · {user.role_name}
               {isCounter ? ` · ${user.device_name}` : ""}
             </div>
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
             <AccountDate initial={accountDate} onGreen={false} />
             {actions(false)}
           </div>

@@ -27,12 +27,25 @@ const ICONS: Record<string, string> = {
   "/table-orders": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
   "/bills": "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   "/kitchen": "M8 3c0 2 1.5 2.5 1.5 4.5S8 10 8 10M12 3c0 2 1.5 2.5 1.5 4.5S12 10 12 10M4 13h16l-1.5 7h-13z",
-  "/shift": "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+  // Shift: the cash drawer (Timesheets keeps the clock).
+  "/shift": "M3 6h18v6H3zM5 12v7h14v-7M10 15.5h4",
   "/reports": "M5 19V11M12 19V5M19 19v-6",
   "/menu": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 9.5h.01M15.5 9.5h.01M12 15.5h.01",
   "/settings/users":
     "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M21 20c0-2.6-1.6-4.8-4-5.6",
   "/settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2",
+  // Captain: an order pad with a pen.
+  "/captain": "M6 3h9l3 3v15H6zM9 8h6M9 12h6M9 16h3",
+  // Pre-orders: a calendar with a tick.
+  "/preorders": "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M9 14.5l2 2 4-4",
+  // Deliveries: a scooter.
+  "/deliveries": "M3 16h9l2-6h3l2 6M6.5 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM14 10V7h-3",
+  // Online orders: a globe.
+  "/online-orders": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9",
+  // Credit accounts: a wallet.
+  "/accounts": "M4 7h15a1 1 0 0 1 1 1v11H4zM4 7l11-3v3M16 13h2",
+  // Help: a question mark in a circle.
+  "/help": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01",
 };
 
 function isOn(path: string, href: string) {
@@ -76,7 +89,7 @@ export function NavRail({ links }: { links: NavItem[] }) {
 export function NavLinks({ links }: { links: NavItem[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="-mx-1 flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm">
+    <nav aria-label="Main" className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm">
       {links.map((l) => {
         const on = isOn(path, l.href);
         if (l.children?.length) return <BarGroup key={l.href} item={l} on={on} path={path} />;

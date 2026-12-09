@@ -9,6 +9,7 @@ import {
   RESERVE_BEFORE_MIN,
   classifyTable,
   countStates,
+  minutesText,
   parseFloorRows,
   type FloorRow,
 } from "../table-status";
@@ -229,5 +230,15 @@ describe("open_items (migration 188)", () => {
     const [b] = parseFloorRows([{ table_id: "y", table_number: "2" }]);
     expect(a.open_items).toBe(5);
     expect(b.open_items).toBe(0);
+  });
+});
+
+describe("minutesText", () => {
+  it("keeps short waits in minutes and turns long ones into hours or days", () => {
+    expect(minutesText(45)).toBe("45 min");
+    expect(minutesText(60)).toBe("1 h");
+    expect(minutesText(95)).toBe("1 h 35 min");
+    expect(minutesText(1396)).toBe("23 h 16 min");
+    expect(minutesText(3000)).toBe("2 days");
   });
 });

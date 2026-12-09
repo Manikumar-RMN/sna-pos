@@ -75,7 +75,7 @@ export function TableStrip({
 
   return (
     <div className="no-print">
-      <div className={`grid gap-2 ${compact ? "grid-cols-4 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-3 sm:grid-cols-5 lg:grid-cols-8"}`} role="list" aria-label="Tables">
+      <div className={`grid auto-rows-fr gap-2 ${compact ? "grid-cols-4 sm:grid-cols-6 lg:grid-cols-8" : "grid-cols-3 sm:grid-cols-5 lg:grid-cols-8"}`} role="list" aria-label="Tables">
         {counter && (
           <button
             type="button"

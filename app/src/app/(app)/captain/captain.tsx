@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { money, billRefLc } from "@/lib/format";
-import { STATE_LABEL, STATE_ORDER, STATE_STYLE, classifyTable, type FloorRow, type TableState } from "@/lib/table-status";
+import { STATE_LABEL, STATE_ORDER, STATE_STYLE, classifyTable, minutesText, type FloorRow, type TableState } from "@/lib/table-status";
 import { useFloorClock } from "../floor/use-floor-clock";
 import { DishName, Dual } from "../lang";
 import { addTempTable, removeTempTable, addToBill, placeOrder, setOrderNote, setOrderWaiter, type CartItem } from "../pos/actions";
@@ -179,7 +179,7 @@ export function Captain({
                   <span className="text-[11px] leading-tight" style={{ color: tint.color ?? "var(--color-ink-2)" }}>
                     {m(total)}
                     <br />
-                    {minutesSince(oldest.since)} min{oldest.covers ? ` · ${oldest.covers} guest${oldest.covers === 1 ? "" : "s"}` : ""}
+                    {minutesText(minutesSince(oldest.since))}{oldest.covers ? ` · ${oldest.covers} guest${oldest.covers === 1 ? "" : "s"}` : ""}
                     {t.bills.length > 1 ? ` · ${t.bills.length} bills` : ""}
                     {st && st.kotWaiting > 0 ? ` · ${st.kotWaiting} KOT waiting` : ""}
                   </span>

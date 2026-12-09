@@ -162,10 +162,11 @@ export function classifyTable(row: FloorRow, elapsedMs = 0): TableStatus {
   else state = "free";
 
   let note = "";
-  if (state === "billed") note = billedMinutes > 0 ? `printed ${billedMinutes} min ago` : "printed";
-  else if (state === "delayed") note = `${openMinutes} min open`;
-  else if (state === "kot_delayed") note = kotPrep !== null ? `KOT ${kotMinutes} min, prep ${kotPrep}` : `KOT ${kotMinutes} min`;
-  else if (state === "busy") note = `${openMinutes} min`;
+  const dur = minutesText;
+  if (state === "billed") note = billedMinutes > 0 ? `printed ${dur(billedMinutes)} ago` : "printed";
+  else if (state === "delayed") note = `${dur(openMinutes)} open`;
+  else if (state === "kot_delayed") note = kotPrep !== null ? `KOT ${dur(kotMinutes)}, prep ${kotPrep}` : `KOT ${dur(kotMinutes)}`;
+  else if (state === "busy") note = dur(openMinutes);
   else if (state === "reserved") {
     const when = reservationInMinutes ?? 0;
     note = when > 0 ? `in ${when} min` : when === 0 ? "now" : `${-when} min late`;
@@ -231,4 +232,16 @@ export function parseFloorRows(data: unknown): FloorRow[] {
     });
   }
   return out;
+}
+
+/** 45 → "45 min", 95 → "1 h 35 min", 1396 → "23 h 16 min", 3000 → "2 days". Long waits stay readable on a small tile. */
+export function minutesText(min: number): string {
+  const m = Math.max(0, Math.round(min));
+  if (m < 60) return `${m} min`;
+  if (m < 48 * 60) {
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? `${h} h ${r} min` : `${h} h`;
+  }
+  return `${Math.floor(m / 1440)} days`;
 }
