@@ -25,7 +25,7 @@ export function OrderTypesCard({ initial, initialStart, canEdit }: { initial: st
         Which kinds of bill this outlet uses, and the one the billing screen starts on. A cloud kitchen might use only delivery and
         takeaway; a food court only takeaway.
       </p>
-      <fieldset disabled={!canEdit} className="mt-4 grid min-w-0 gap-2 sm:grid-cols-3">
+      <fieldset disabled={!canEdit} className="mt-4 grid min-w-0 gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]">
         <legend className="sr-only">Kinds of bill</legend>
         {KINDS.map((k) => {
           const on = types.includes(k.key);
@@ -42,7 +42,7 @@ export function OrderTypesCard({ initial, initialStart, canEdit }: { initial: st
                     if (!next.includes(startOn) && next[0]) setStartOn(next[0]);
                   }}
                 />
-                <span>
+                <span className="min-w-0">
                   <span className="block font-semibold">{k.label}</span>
                   <span className="block text-[11px]" style={{ color: "var(--color-ink-3)" }}>
                     {k.hint}
